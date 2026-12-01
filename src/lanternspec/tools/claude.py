@@ -72,6 +72,11 @@ class ClaudeHooks:
             model = model.get("id") or model.get("display_name")
         if not model and event == "stop" and data.get("transcript_path"):
             model = model_from_transcript(str(data["transcript_path"]))
+        last_message = str(data.get("last_assistant_message") or "")
+        if event == "subagent-stop" and data.get("agent_transcript_path"):
+            last_message = (
+                last_message_from_transcript(str(data["agent_transcript_path"]), handback_only=bool(last_message)) or last_message
+            )
         tool_input = data.get("tool_input")
         return HookInput(
             session=str(data.get("session_id") or ""),
@@ -640,6 +645,58 @@ def model_from_transcript(path: str) -> str:
         if entry.get("type") == "assistant" and isinstance(msg, dict) and msg.get("model"):
             return str(msg["model"])
     return ""
+
+
+def last_message_from_transcript(path: str, *, handback_only: bool = False) -> str:
+    """Read a sub-agent's final message from its transcript when `SubagentStop` has no plain text.
+
+    Newer Claude Code sub-agents deliver their answer through a `SubagentHandback` tool call rather than an
+    assistant text block, so `last_assistant_message` arrives empty. Prefer the last `SubagentHandback` message;
+    when `handback_only` is False, fall back to the last assistant text block.
+
+    Args:
+        path: The sub-agent's transcript file (JSON lines).
+        handback_only: Return only a `SubagentHandback` message, ignoring plain text blocks.
+
+    Returns:
+        The final message text; "" when none is found or the file cannot be read.
+
+    Example:
+        >>> last_message_from_transcript("no-such-file.jsonl")
+        ''
+    """
+    try:
+        lines = Path(path).read_text(encoding="utf-8").splitlines()
+    except (OSError, UnicodeDecodeError):
+        return ""
+    fallback = ""
+    for line in reversed(lines[-400:]):
+        try:
+            entry = json.loads(line)
+        except json.JSONDecodeError:
+            continue
+        if not isinstance(entry, dict) or entry.get("type") != "assistant":
+            continue
+        content = _dict(entry.get("message")).get("content")
+        if isinstance(content, str):
+            if not handback_only and content.strip() and not fallback:
+                fallback = content
+            continue
+        if not isinstance(content, list):
+            continue
+        texts: list[str] = []
+        for block in reversed(content):
+            if not isinstance(block, dict):
+                continue
+            if block.get("type") == "tool_use" and block.get("name") == "SubagentHandback":
+                text = _dict(block.get("input")).get("message")
+                if isinstance(text, str) and text.strip():
+                    return text
+            elif not handback_only and block.get("type") == "text" and isinstance(block.get("text"), str) and block["text"].strip():
+                texts.append(block["text"])
+        if texts and not fallback:
+            fallback = "\n".join(reversed(texts))
+    return fallback
 
 
 def _is_prompt(record: dict[str, Any]) -> bool:

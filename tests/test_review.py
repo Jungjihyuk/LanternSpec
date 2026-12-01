@@ -443,6 +443,66 @@ def test_the_reviewers_stop_writes_its_verdict_as_a_round_whatever_the_builder_s
     assert review.standing(work, "W-001") == "open"
 
 
+def test_the_reviewers_stop_reads_subagent_handback_when_last_assistant_message_is_empty(repo, work, tmp_path):
+    _built(repo)
+    repo("review", "pack", "W-001")
+    fresh = Project.load(repo.root)
+    asked = review.open_pack(fresh, "W-001")["items"]
+    transcript = tmp_path / "handback.jsonl"
+    transcript.write_text(
+        "\n".join(
+            json.dumps(r, ensure_ascii=False)
+            for r in [
+                {
+                    "type": "assistant",
+                    "message": {
+                        "id": "m1",
+                        "model": "claude-opus-5-5",
+                        "usage": {"input_tokens": 10, "output_tokens": 5},
+                        "content": [{"type": "text", "text": "파일을 확인합니다."}],
+                    },
+                },
+                {
+                    "type": "assistant",
+                    "message": {
+                        "id": "m2",
+                        "model": "claude-opus-5-5",
+                        "usage": {"input_tokens": 20, "output_tokens": 30},
+                        "content": [
+                            {
+                                "type": "tool_use",
+                                "id": "toolu_1",
+                                "name": "SubagentHandback",
+                                "input": {"message": _padded(fresh, ISSUES)},
+                            }
+                        ],
+                    },
+                },
+                {"type": "user", "message": {"role": "user", "content": [{"type": "tool_result", "tool_use_id": "toolu_1"}]}},
+            ]
+        )
+        + "\n",
+        encoding="utf-8",
+    )
+    _hook(fresh, "subagent-start", agent_type="lantern-reviewer")
+    _hook(
+        fresh,
+        "subagent-stop",
+        agent_type="lantern-reviewer",
+        agent_transcript_path=str(transcript),
+        last_assistant_message="",
+    )
+    (line,) = _lines(work, "review")
+    assert (line["source"], line["review_tool"], line["review_model"], line["issues"], line["items"]) == (
+        "hook",
+        "claude",
+        "claude-opus-5-5",
+        2,
+        asked,
+    )
+    assert review.standing(work, "W-001") == "open"
+
+
 def test_a_hook_that_cannot_read_the_subagents_transcript_still_writes_the_call(repo, work, tmp_path):
     _hook(work, "subagent-stop", agent_type="Explore", agent_transcript_path=str(tmp_path / "missing.jsonl"))
     (line,) = _lines(work, "subagent")
