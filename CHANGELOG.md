@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill and the `lantern-reviewer` sub-agent install)
+
+### Added
+- **Post-build review with another AI tool — `build.review_tool`** — set it to `claude`, `codex` or `antigravity` and a tool other than the one that built the work reviews it in a fresh context (e.g. build with Claude, review with Antigravity). `lantern review pack` prints that tool's command (`claude -p` · `codex exec` · `agy --print`), and `review record --tool` and `review status` keep which tool reviewed. Left empty, the building tool reviews as before
+
+### Changed
+- **Creating a document moves the work's stage forward** — making a design or task document with `lantern scaffold doc`, or approving with `lantern design approve`, moves the work's documents up to that stage. They never move back
+- **The kanban and timeline refresh right away** — creating a work or a document, approving a design, `task start|done|reopen` and `work stage|archive` rewrite `현황.md` at once. The docs-vs-code drift is not scanned again; the last count is kept. Skipped inside a parallel work's folder
+- **`/l-build` review step** — when the review command cannot run (sandbox block, not installed, not signed in), the AI does not review on its own but hands the command to the person
+
+### Fixed
+- **Claude Code sub-agent review verdicts were not recorded** — newer Claude Code sub-agents hand their answer back through `SubagentHandback`, so the hook got an empty answer. The answer is now read from the sub-agent's transcript
+
 ## [0.5.0] - 2026-11-25
 
 **How to move:** `lantern mcp` and `lantern install --mcp` are gone. Take `--mcp` out of your scripts and reach the knowledge base with `lantern knowledge …`. `lantern upgrade` takes the registered `lantern-knowledge` out of the AI tools' settings; an entry you edited stays and is named, so take it out by hand. If a script of yours calls `lantern debt new` · `ask`, add `--by "<person>"`.

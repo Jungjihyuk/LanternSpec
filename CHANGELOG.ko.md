@@ -7,6 +7,19 @@
 
 ## [Unreleased]
 
+업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-build` 스킬과 `lantern-reviewer` 서브 에이전트 설치를 갱신한다)
+
+### 추가
+- **다른 AI 도구로 구현 뒤 검토 — `build.review_tool`** — `claude` · `codex` · `antigravity` 중 하나를 고르면, 구현한 도구와 다른 도구가 새 문맥에서 검토한다 (예: Claude로 구현하고 Antigravity로 검토). `lantern review pack`이 그 도구의 명령(`claude -p` · `codex exec` · `agy --print`)을 보여 주고, `review record --tool`과 `review status`에 검토한 도구가 남는다. 비워 두면 전처럼 구현한 도구가 검토한다
+
+### 바뀜
+- **문서를 만들면 작업 단계가 앞으로 간다** — `lantern scaffold doc`으로 설계나 할 일 문서를 만들거나 `lantern design approve`로 승인하면, 작업 문서의 단계가 그 단계로 올라간다. 뒤로는 가지 않는다
+- **칸반 · 타임라인이 바로 갱신된다** — 작업 만들기 · 문서 만들기 · 설계 승인 · `task start|done|reopen` · `work stage|archive`를 실행하면 `현황.md`가 곧바로 다시 쓰인다. 문서와 코드의 어긋남은 다시 검사하지 않고 지난 수를 그대로 둔다. 동시 진행 중인 작업 폴더 안에서는 건너뛴다
+- **`/l-build` 검토 단계** — 검토 명령이 실행되지 못하면(샌드박스 차단 · 미설치 · 미로그인) AI가 스스로 검토하지 않고 그 명령을 사람에게 넘긴다
+
+### 고침
+- **Claude Code 서브 에이전트 검토의 판정이 기록되지 않던 문제** — 새 Claude Code의 서브 에이전트는 답을 `SubagentHandback`으로 넘겨서 hook이 빈 답을 받았다. 이제 서브 에이전트의 대화 기록에서 답을 읽는다
+
 ## [0.5.0] - 2026-11-25
 
 **옮기는 법:** `lantern mcp`와 `lantern install --mcp`가 없어졌다. 스크립트에서 `--mcp`를 빼고, 지식 저장소는 `lantern knowledge …`로 부른다. `lantern upgrade`가 AI 도구 설정에 등록했던 `lantern-knowledge`를 빼며, 직접 고친 등록은 남기고 알려 주니 손으로 뺀다. 스크립트에서 `lantern debt new` · `ask`를 부르면 `--by "<사람>"`을 붙인다.
