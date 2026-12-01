@@ -378,11 +378,14 @@ def cmd_review(a: argparse.Namespace) -> int:
         model = str(project.profile.get("build.review_model") or "")
         print(msg("✔ {rel} — the review pack", rel=project.rel(path)))
         out = path.with_suffix(".out")
-        command = get(a.tool).review_command(Path(project.rel(path)), Path(project.rel(out)), model) if a.tool else None
+        review_tool = str(project.profile.get("build.review_tool") or "")
+        target = review_tool or a.tool or ""
+        use_subagent = target in ("", "claude") and a.tool in (None, "claude")
+        command = None if use_subagent else get(target).review_command(Path(project.rel(path)), Path(project.rel(out)), model)
         if command:
             print(msg("Run the reviewer in a fresh context, then record what it said:"))
             print(f"  {command}")
-            print(f"  lantern review record {work} --file {project.rel(out)}")
+            print(f"  lantern review record {work} --file {project.rel(out)} --tool {target}")
         else:
             print(
                 msg(
@@ -396,7 +399,7 @@ def cmd_review(a: argparse.Namespace) -> int:
     if a.action == "record":
         if not a.file:
             raise CliError(f"lantern review record {work} --file <the reviewer's answer>")
-        done = review.record(project, Path(a.file).read_text(encoding="utf-8"), a.model or "", "cli", work)
+        done = review.record(project, Path(a.file).read_text(encoding="utf-8"), a.model or "", "cli", work, a.tool or "")
         if done is None:
             raise CliError(msg("The text holds no verdict: one `- [verdict] item` line each, and the work's ID"))
         print(msg("Round {n}: {items} items, {issues} issues", n=done.n, items=done.items, issues=done.issues))
@@ -418,6 +421,7 @@ def cmd_review(a: argparse.Namespace) -> int:
     for r in review.rounds(project, work):
         print(
             f"  {msg('Round {n}: {items} items, {issues} issues', n=r.n, items=r.items, issues=r.issues)}"
+            + (f" · {r.tool}" if r.tool else "")
             + (f" · {r.model}" if r.model else "")
             + f" [{r.source}]"
         )
@@ -687,7 +691,7 @@ def register(add: Add) -> None:
     p.add_argument(
         "--tool",
         choices=list(REGISTRY),
-        help=msg("pack: the AI tool, to print the command that runs the reviewer in a fresh context"),
+        help=msg("pack: the build tool · record: the reviewer tool"),
     )
     p.add_argument("--file", help=msg("record: the file holding the reviewer's answer"))
     p.add_argument("--model", help=msg("record: the reviewer's model, when known"))

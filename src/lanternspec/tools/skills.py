@@ -204,6 +204,8 @@ def body_context(profile: Profile, tool: str, enums: enums_mod.Enums | None = No
     ctx["pr.template"] = resources.read_text(f"locales/{profile.language}/github/pull_request_template.md").strip()
     ctx["commit.template"] = resources.read_text(f"locales/{profile.language}/git/gitmessage.txt").strip()
     ctx["tool"] = tool
+    review_tool = str(profile.get("build.review_tool") or "")
+    ctx["review_subagent"] = tool == "claude" and review_tool in ("", "claude")
     ctx["knowledge"] = bool(profile.knowledge)
     ctx["team"] = profile.team
     return ctx

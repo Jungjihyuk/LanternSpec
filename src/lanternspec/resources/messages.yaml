@@ -1787,7 +1787,7 @@
 "issues left and no round remains: hand them to the person": {ko: "지적이 남았고 검토 회차도 없습니다: 사람에게 넘기세요"}
 "{work}: {state}": {ko: "{work}: {state}"}
 "The review after a build: pack · record · status (inside /l-build)": {ko: "구현 뒤 검토: pack · record · status (/l-build 안에서)"}
-"pack: the AI tool, to print the command that runs the reviewer in a fresh context": {ko: "pack: AI 도구 — 새 문맥에서 검토자를 돌리는 명령을 보여 줍니다"}
+"pack: the build tool · record: the reviewer tool": {ko: "pack: 구현 도구 · record: 검토 도구"}
 "record: the file holding the reviewer's answer": {ko: "record: 검토자의 답이 든 파일"}
 "record: the reviewer's model, when known": {ko: "record: 검토자의 모델 (알면)"}
 "The verdict names {named}, not {work_id}": {ko: "판정이 {work_id}이(가) 아니라 {named}을(를) 가리킵니다"}
@@ -1823,6 +1823,7 @@
 "{work_id} has no review round left (build.review_limit): hand the remaining issues to the person": {ko: "{work_id}은(는) 검토 회차가 남지 않았습니다 (build.review_limit): 남은 지적은 사람에게 넘기세요"}
 "  review: {s}              # off | on (after the build, a reviewer in a fresh context checks it against the plan and the rules)": {ko: "  review: {s}              # off | on (구현이 끝나면 새 문맥의 검토자가 기획과 규칙에 비추어 확인한다)"}
 "  review_limit: {s}        # how many times the build is fixed and reviewed again after the first review": {ko: "  review_limit: {s}        # 첫 검토 뒤에 고치고 다시 검토하는 횟수"}
+"  review_tool: {s}    # the tool of the reviewer (empty: the same tool as the build)": {ko: "  review_tool: {s}    # 검토자 도구 (비우면 구현 도구와 같음)"}
 "  review_model: {s}   # the model of the reviewer (empty: the tool's own)": {ko: "  review_model: {s}   # 검토자의 모델 (비우면 도구의 기본 모델)"}
 "Once it passes, a reviewer in a fresh context checks it against the plan and the rules (build.review)": {ko: "통과하면 새 문맥의 검토자가 기획과 규칙에 비추어 한 번 더 확인한다 (build.review)"}
 "build.review is off, so no round is recorded": {ko: "build.review가 off라서 검토 회차를 기록하지 않습니다"}

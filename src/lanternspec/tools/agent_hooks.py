@@ -820,7 +820,7 @@ def subagent_stop(project: Project, tool: Tool, inp: HookInput) -> HookResult:
     model = usage[0] if usage else inp.model
     runlog.subagent_stop(project, inp.session, inp.agent_id, inp.agent_type, model or None, usage[1] if usage else None)
     if inp.agent_type == review.REVIEWER and inp.last_message:
-        review.record(project, inp.last_message, model, "hook")
+        review.record(project, inp.last_message, model, "hook", tool=tool.name)
     return HookResult()
 
 

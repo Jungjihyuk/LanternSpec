@@ -102,6 +102,7 @@ CHOICES: dict[str, tuple[str, ...]] = {
     "build.merge_approval": ("required", "auto"),
     "build.loop": ("off", "on"),
     "build.review": ("off", "on"),
+    "build.review_tool": ("claude", "codex", "antigravity"),
     "build.ci_lint": ("warn", "block"),
 }
 LIST_CHOICES: dict[str, tuple[str, ...]] = {
@@ -348,7 +349,7 @@ def validate(data: dict[str, Any]) -> list[str]:
         if key.startswith("knowledge.") and not data.get("knowledge"):
             continue
         val = get_path(data, key)
-        if val is not None and val not in allowed:
+        if val is not None and not (key == "build.review_tool" and val == "") and val not in allowed:
             problems.append(msg("{key}: '{val}' is not allowed (available: {items})", key=key, val=val, items=" | ".join(allowed)))
     for key, allowed in LIST_CHOICES.items():
         val = get_path(data, key) or []
@@ -721,6 +722,10 @@ def render(data: dict[str, Any]) -> str:
             s=s(d["build"]["review_limit"]),
         )
     )
+    if d["build"].get("review_tool"):
+        lines.append(
+            msg("  review_tool: {s}    # the tool of the reviewer (empty: the same tool as the build)", s=s(d["build"]["review_tool"]))
+        )
     if d["build"].get("review_model"):
         lines.append(msg("  review_model: {s}   # the model of the reviewer (empty: the tool's own)", s=s(d["build"]["review_model"])))
     if d["build"].get("test_one"):

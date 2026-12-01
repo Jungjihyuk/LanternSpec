@@ -200,8 +200,8 @@ LanternSpec이 만드는 문서는 모두 `docs/` 폴더에 있습니다.
 - **검토 꾸러미(루브릭):** `lantern review pack`이 문서에서 모읍니다 — 수락 기준마다 "구현이 만족하는가", 고정 항목 "테스트가 수락 기준을 실제로 확인하는가", 설계 · 개발 원칙 · 저장소 파일 규칙(문서가 없는 항목은 빠집니다), 작업 시작 뒤의 코드 변경, 테스트 결과.
 - **검토자의 독립성:** 검토자는 구현한 대화 · 구현자의 설명 · 시도 이력을 받지 않고 꾸러미만 봅니다. 같은 모델이어도 독립된 문맥만으로 편향의 큰 부분이 줄어듭니다.
 - **판정:** 항목마다 `통과` 또는 `지적`(근거 `파일:줄`). 판정은 검토자가 쓴 줄을 코드가 읽어 실행 기록에 남기고, 구현한 쪽이 옮겨 적지 않습니다. 지적이 있으면 고치고 `build.review_limit`번까지 다시 검토하며, 회차는 명령이 세고 남은 지적은 사람에게 갑니다. 지적이 있었으면 AI 회고에 `[검증:: 검토]` 줄이 쌓입니다.
-- **누가 어떤 모델로 돌리나:** 하네스가 합니다. Claude Code는 `lantern-reviewer` 서브 에이전트 정의를 설치하고 `build.review_model`을 모델로 씁니다(비우면 도구의 기본 모델). Codex · Antigravity는 새 문맥을 띄우는 명령을 `lantern review pack --tool …`이 보여 줍니다.
-- 설정: `build.review`(off · on) · `build.review_limit`(기본 1) · `build.review_model`.
+- **누가 어떤 모델로 돌리나:** 하네스가 합니다. `build.review_tool`이 비어 있으면 구현 도구와 같은 도구로 검토합니다(Claude Code는 `lantern-reviewer` 서브 에이전트, Codex · Antigravity는 새 문맥 명령). 다른 도구를 지정하면(예: Claude로 구현하고 `build.review_tool: antigravity`, 또는 Codex로 구현하고 `build.review_tool: claude`) `lantern review pack`이 그 도구의 새 문맥 명령(`claude -p` · `codex exec` · `agy --print`)을 보여 주고, `build.review_model`을 모델로 씁니다(비우면 그 도구의 기본 모델).
+- 설정: `build.review`(off · on) · `build.review_limit`(기본 1) · `build.review_tool` · `build.review_model`.
 
 ### 할 일 나눠 맡기기
 > 한 작업 안에서 **서로 상관없는 할 일**을 AI가 보조 AI(서브 에이전트) 여럿에게 나눠 맡기는 것입니다. 한 사람이 일을 쪼개 동료들에게 나눠 주는 것과 비슷합니다. 동시에 해도 되는 할 일에는 `[P]` 표시가 붙습니다.

@@ -531,3 +531,61 @@ def test_the_new_settings_are_checked(repo, work):
     assert code == 1 and "build.review" in out
     code, out = repo("profile", "set", "build.review_limit=0", ok=False)
     assert code == 1 and "build.review_limit" in out
+    code, out = repo("profile", "set", "build.review_tool=unknown", ok=False)
+    assert code == 1 and "build.review_tool" in out
+    repo("profile", "set", "build.review_tool=antigravity")
+    repo("profile", "set", "build.review_tool=")
+
+
+def test_cross_tool_review_pack_routes_to_configured_review_tool(repo, work):
+    _built(repo)
+    repo("profile", "set", "build.review_tool=antigravity", "build.review_model=gemini-4-neon")
+    _, out = repo("review", "pack", "W-001", "--tool", "claude")
+    assert 'agy --print --sandbox --model gemini-4-neon "$(cat ' in out
+    assert "lantern review record W-001 --file .lantern/review/W-001.out --tool antigravity" in out
+    assert "lantern-reviewer" not in out
+
+    repo("profile", "set", "build.review_tool=claude", "build.review_model=opus")
+    _, out = repo("review", "pack", "W-001", "--tool", "codex")
+    assert "claude -p --no-session-persistence --disallowedTools Edit,Write,NotebookEdit --model opus < " in out
+    assert "lantern review record W-001 --file .lantern/review/W-001.out --tool claude" in out
+
+    _, out = repo("review", "pack", "W-001", "--tool", "claude")
+    assert "lantern-reviewer" in out and "서브 에이전트" in out
+
+
+def test_cross_tool_review_records_tool_and_does_not_warn_at_archive(repo, work):
+    _built(repo)
+    repo("install", "--tools", "claude")
+    assert (repo.root / ".claude" / "agents" / "lantern-reviewer.md").exists()
+    repo("profile", "set", "build.review_tool=antigravity", "build.review_model=gemini-4-neon")
+    repo("upgrade")
+    assert not (repo.root / ".claude" / "agents" / "lantern-reviewer.md").exists()
+
+    repo("review", "pack", "W-001", "--tool", "claude")
+    reply = repo.root / ".lantern" / "review" / "W-001.out"
+    reply.write_text(f"{CLEAN}\n- [통과] R3 — ok\n- [통과] R4 — ok\n", encoding="utf-8")
+    code, _ = repo("review", "record", "W-001", "--file", str(reply), "--tool", "antigravity")
+    assert code == 0
+    (line,) = _lines(work, "review")
+    assert (line["review_tool"], line["review_model"], line["source"]) == ("antigravity", "gemini-4-neon", "cli")
+    _, status_out = repo("review", "status", "W-001")
+    assert "antigravity" in status_out and "gemini-4-neon" in status_out
+    assert review.doubts(work, "W-001") == []
+
+
+def test_claude_build_skill_switches_to_cli_command_when_review_tool_is_another_tool():
+    from lanternspec.core.profile import DEFAULTS, Profile, _deep_merge
+    from lanternspec.tools.skills import generate
+
+    t = get("claude")
+    cross = Profile(data=_deep_merge(DEFAULTS, {"build": {"review": "on", "review_tool": "antigravity"}}))
+    path = next(p for p in generate(cross, [t]) if p.endswith("l-build/SKILL.md"))
+    body = generate(cross, [t])[path]
+    assert "lantern review pack W-012 --tool claude" in body
+    assert "lantern review record W-012 --file" in body
+    assert "lantern-reviewer" not in body and "보관 때 ⚠" not in body
+
+    same = Profile(data=_deep_merge(DEFAULTS, {"build": {"review": "on", "review_tool": "claude"}}))
+    same_body = generate(same, [t])[path]
+    assert "lantern-reviewer" in same_body and "보관 때 ⚠" in same_body

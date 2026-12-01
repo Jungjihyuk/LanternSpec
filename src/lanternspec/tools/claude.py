@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import json
 import re
+import shlex
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
 
@@ -84,7 +85,7 @@ class ClaudeHooks:
             agent_id=str(data.get("agent_id") or ""),
             agent_type=str(data.get("agent_type") or ""),
             agent_transcript=str(data.get("agent_transcript_path") or ""),
-            last_message=str(data.get("last_assistant_message") or ""),
+            last_message=last_message,
         )
 
     def written_paths(self, inp: HookInput) -> list[str]:
@@ -265,9 +266,36 @@ class ClaudeCode(ClaudeHooks, Tool):
 
         if profile.get("build.review") != "on":
             return {}
+        review_tool = str(profile.get("build.review_tool") or "")
+        if review_tool and review_tool != self.name:
+            return {}
         ctx = body_context(profile, self.name, enums)
         text = resources.read_text(f"locales/{profile.language}/agents/{REVIEWER}.md")
         return {f"{self.agent_root}/{REVIEWER}.md": fill_tokens(templating.apply_conditions(text, ctx), ctx)}
+
+    def review_command(self, pack: Path, out: Path, model: str) -> str | None:
+        """Implement Tool.review_command: `claude -p` in a fresh, unsaved session with edit tools disallowed.
+
+        Used when another tool runs the build and delegates the review to Claude (`build.review_tool: claude`).
+        When Claude itself runs the build, it calls the `lantern-reviewer` sub-agent instead.
+
+        Args:
+            pack: The review pack, read from stdin as the prompt.
+            out: Where the printed answer goes.
+            model: The model (`--model`), "" for Claude's own.
+
+        Returns:
+            The shell command.
+
+        Example:
+            >>> ClaudeCode().review_command(Path("p.md"), Path("o.md"), "opus")
+            'claude -p --no-session-persistence --disallowedTools Edit,Write,NotebookEdit --model opus < p.md > o.md'
+        """
+        flags = f"--model {shlex.quote(model)} " if model else ""
+        return (
+            "claude -p --no-session-persistence --disallowedTools Edit,Write,NotebookEdit "
+            f"{flags}< {shlex.quote(str(pack))} > {shlex.quote(str(out))}"
+        )
 
     def agent_definitions(self, project: Project) -> list[Path]:
         """Implement Tool.agent_definitions: the project's `.claude/agents/*.md` and the person's own `~/.claude/agents/*.md`.

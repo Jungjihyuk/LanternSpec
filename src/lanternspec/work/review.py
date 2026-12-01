@@ -94,9 +94,10 @@ class Round:
         issue_list: What the issues said.
         run: The run the round belongs to (the loop run, else the review's own).
         source: "hook" (caught when the reviewer stopped) or "cli".
+        tool: The reviewer's AI tool; "" when unknown.
 
     Example:
-        >>> Round(1, "", "opus", 5, 0, 0, [], "a1", "hook").issues
+        >>> Round(1, "", "opus", 5, 0, 0, [], "a1", "hook", "claude").issues
         0
     """
 
@@ -109,6 +110,7 @@ class Round:
     issue_list: list[str]
     run: str
     source: str
+    tool: str = ""
 
 
 def parse_verdict(text: str, enums: Enums) -> Verdict | None:
@@ -177,6 +179,7 @@ def rounds(project: Project, work_id: str) -> list[Round]:
                     list(r.get("issue_list") or []),
                     str(r.get("run") or ""),
                     str(r.get("source") or ""),
+                    str(r.get("review_tool") or ""),
                 )
             )
     return out
@@ -249,7 +252,7 @@ def _run_id(project: Project, work_id: str) -> str:
     return done[-1].run if done else uuid.uuid4().hex[:8]
 
 
-def record(project: Project, text: str, model: str = "", source: str = "cli", work_id: str = "") -> Round | None:
+def record(project: Project, text: str, model: str = "", source: str = "cli", work_id: str = "", tool: str = "") -> Round | None:
     r"""Write a reviewer's verdict to the run log as one round, and let the retro know when the review is over.
 
     Args:
@@ -258,6 +261,7 @@ def record(project: Project, text: str, model: str = "", source: str = "cli", wo
         model: The reviewer's model, when known.
         source: "hook" or "cli".
         work_id: The work, when the caller knows it; else the one the text names.
+        tool: The reviewer's AI tool, when known.
 
     Returns:
         The round; None when the text holds no verdict (or names no work).
@@ -304,6 +308,7 @@ def record(project: Project, text: str, model: str = "", source: str = "cli", wo
         issues,
         sum(not EVIDENCE.search(t) for t in issues),
         source,
+        tool or str(project.profile.get("build.review_tool") or ""),
     )
     done = rounds(project, work)
     if standing(project, work) in ("clean", "limit"):

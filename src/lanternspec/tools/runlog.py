@@ -384,7 +384,15 @@ def review_pack(project: Project, work: str, items: int) -> dict[str, Any]:
 
 
 def review(
-    project: Project, work: str, run: str, model: str, items: int, issue_list: list[str], unsupported: int, source: str
+    project: Project,
+    work: str,
+    run: str,
+    model: str,
+    items: int,
+    issue_list: list[str],
+    unsupported: int,
+    source: str,
+    tool: str = "",
 ) -> dict[str, Any]:
     """Write one review round: what the reviewer judged, and the issues it found, in its own words.
 
@@ -397,12 +405,13 @@ def review(
         issue_list: What the issues said.
         unsupported: How many of them name no `path:line`.
         source: "hook" or "cli".
+        tool: The reviewer's AI tool (e.g. "claude" · "codex" · "antigravity"); "" when unknown.
 
     Returns:
         The record.
 
     Example:
-        >>> review(project, "W-012", "r1", "opus", 5, [], 0, "hook")["issues"]  # doctest: +SKIP
+        >>> review(project, "W-012", "r1", "opus", 5, [], 0, "hook", "claude")["issues"]  # doctest: +SKIP
         0
     """
     record = {
@@ -411,6 +420,7 @@ def review(
         "at": now_iso(),
         "work": work,
         "run": run,
+        "review_tool": tool,
         "review_model": model,
         "items": items,
         "issues": len(issue_list),
