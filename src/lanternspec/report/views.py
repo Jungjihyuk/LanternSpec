@@ -687,7 +687,7 @@ def _existing_summary(path: Path) -> str | None:
     return text[s + len(SUM_START) : e].strip("\n")
 
 
-def run(project: Project, views: list[str] | None = None, summary: list[str] | None = None) -> tuple[Path, Path]:
+def run(project: Project, views: list[str] | None = None, summary: list[str] | None = None, *, scan_sync: bool = True) -> tuple[Path, Path]:
     """Write the report: `현황.md` (latest) and today's copy under `지난 보고/`.
 
     The three summary lines are kept from the previous `현황.md` unless new ones are given.
@@ -697,6 +697,7 @@ def run(project: Project, views: list[str] | None = None, summary: list[str] | N
         project: The project.
         views: Views to include; `report.views` when None.
         summary: Up to three summary lines written by the AI.
+        scan_sync: Run the docs-vs-code drift scan when the `sync` view was not requested; False keeps the last count.
 
     Returns:
         The latest report and today's copy.
@@ -738,9 +739,13 @@ def run(project: Project, views: list[str] | None = None, summary: list[str] | N
         shown.append(v)
         sections.append(f"## {msg(VIEW_TITLE[v])}\n\n{body}")
     if sync_total is None:  # stale docs are checked whenever the report is opened
-        from . import scan
+        if scan_sync:
+            from . import scan
 
-        sync_total = scan.run(project, limit=100).total
+            sync_total = scan.run(project, limit=100).total
+        else:
+            prev_sync = (_meta(current).get("stats") or {}).get("sync_issues")
+            sync_total = int(prev_sync) if isinstance(prev_sync, int) else None
     stats = collect_stats(project, sync_total)
     prev = _previous(project)
     if summary:
@@ -796,3 +801,29 @@ def run(project: Project, views: list[str] | None = None, summary: list[str] | N
     meta_past = dict(meta, id=f"OPS-report-{today()}")
     write(past, frontmatter.render(meta_past, body.replace(msg("# 📊 Status Report"), msg("# 📊 {today} Report", today=today()), 1)))
     return current, past
+
+
+def refresh(project: Project) -> bool:
+    """Rewrite the status report so the kanban and timeline reflect a stage or task change right away.
+
+    Skipped when the project has no reports folder yet or inside a parallel worktree (where shared
+    documents are left to `/l-finish`).
+
+    Args:
+        project: The project.
+
+    Returns:
+        True when the report was rewritten, False when skipped.
+
+    Example:
+        >>> refresh(project)  # doctest: +SKIP
+        True
+    """
+    if not project.folder("reports").exists():
+        return False
+    from ..work.branches import parallel_work_here
+
+    if parallel_work_here(project):
+        return False
+    run(project, scan_sync=False)
+    return True

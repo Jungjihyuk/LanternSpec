@@ -35,8 +35,6 @@ from ..core.taskfile import (
 )
 from .epic_rules import has_mockup
 
-STAGE_ROLES = ["plan", "design", "tasks", "build", "done"]  # work_status roles, in order
-
 
 @dataclass
 class NextResult:
@@ -153,19 +151,6 @@ def changed_order(project: Project, work_id: str | None = None) -> list[str]:
     return out
 
 
-def _bump_stage(project: Project, path: Path, role: str) -> None:
-    """Move a work doc forward to the stage with this role (never backward)."""
-    if not path.exists():
-        return
-    order = [project.enums.value("work_status", r) for r in STAGE_ROLES]
-    stage = project.enums.value("work_status", role)
-    text = read(path)
-    cur = str(frontmatter.parse(text).meta.get("status") or "")
-    if cur in order and order.index(cur) >= order.index(stage):
-        return
-    write(path, frontmatter.set_fields(text, {"status": stage}))
-
-
 def _edit_task(project: Project, task_id: str, edit: Callable[[str, Task], str]) -> tuple[Task, Path, list[Task]]:
     tf = _tasks_file(project, _work_of_task(task_id))
     lines = read(tf).split("\n")
@@ -223,8 +208,9 @@ def start(project: Project, task_id: str, by: list[str] | None = None) -> Task:
     t, tf, _ = _edit_task(project, task_id, lambda line, t: (first.append(not t.started), edit(line, t))[1])
     if first[0]:
         _log_time(project, t, "start")
-    for role in ("plan", "tasks", "record"):
-        _bump_stage(project, project.doc_path(tf.parent, role), "build")
+    from .stages import bump_stage
+
+    bump_stage(project, tf.parent, "build")
     return t
 
 

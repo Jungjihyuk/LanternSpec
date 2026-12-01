@@ -15,6 +15,13 @@ if TYPE_CHECKING:
     from ..work import dbml
 
 
+def _refresh_report(project: Project) -> None:
+    """Refresh the status report after a stage or task change."""
+    from ..report import views
+
+    views.refresh(project)
+
+
 def cmd_scaffold(a: argparse.Namespace) -> int:
     """`lantern scaffold init|work|doc|idea|adr|component|meeting|custom` — create folders and documents from templates."""
     from ..core.profile import FOLLOW_UP_QUESTIONS
@@ -43,10 +50,12 @@ def cmd_scaffold(a: argparse.Namespace) -> int:
         return 0
     if a.kind == "work":
         folder = scaffold.new_work(project, a.name, idea_id=a.idea, ui=a.ui, branch=a.branch)
+        _refresh_report(project)
         print(f"✔ {project.rel(project.doc_path(folder, 'plan'))}")
         return 0
     if a.kind == "doc":
         dest = scaffold.work_doc(project, a.work, a.doc)
+        _refresh_report(project)
         print(f"✔ {project.rel(dest)}")
         return 0
     if a.kind == "idea":
@@ -175,10 +184,12 @@ def cmd_task(a: argparse.Namespace) -> int:
         return 0
     if a.action == "start":
         t = task_cmd.start(project, a.target, by=_csv(a.by))
+        _refresh_report(project)
         print(msg("▶ Started {id} [{attr}:: {started}]", id=t.id, attr=project.names.attr("start"), started=t.started))
         return 0
     if a.action == "done":
         res = task_cmd.done(project, a.target, by=_csv(a.by))
+        _refresh_report(project)
         print(msg("✔ Finished {id} [{attr}:: {finished}]", id=res.task.id, attr=project.names.attr("finish"), finished=res.task.finished))
         for ac in res.checkpoints:
             print(
@@ -193,6 +204,7 @@ def cmd_task(a: argparse.Namespace) -> int:
         return 0
     if a.action == "reopen":
         t = task_cmd.reopen(project, a.target)
+        _refresh_report(project)
         print(msg("↩ Reopened {id}", id=t.id))
         return 0
     if a.action == "ac":
@@ -235,7 +247,9 @@ def cmd_design(a: argparse.Namespace) -> int:
 
     project = _p()
     understood = True if a.understood else False if a.delegated else None
-    print(msg("✔ Recorded approval in {rel}", rel=project.rel(stages.design_approve(project, a.work, a.by, understood))))
+    path = stages.design_approve(project, a.work, a.by, understood)
+    _refresh_report(project)
+    print(msg("✔ Recorded approval in {rel}", rel=project.rel(path)))
     return 0
 
 
@@ -451,11 +465,14 @@ def cmd_work(a: argparse.Namespace) -> int:
     elif a.action == "finish":
         _print(work.finish(project, a.ids[0], test=not a.no_test, keep=a.keep))
     elif a.action == "archive":
-        _print(work.archive(project, a.ids[0], now=a.now))
+        out = work.archive(project, a.ids[0], now=a.now)
+        _refresh_report(project)
+        _print(out)
     elif a.action == "stage":
         if len(a.ids) < 2:
             raise CliError(msg("lantern work stage W-012 <stage>"))
         changed = stages.work_stage(project, a.ids[0], a.ids[1])
+        _refresh_report(project)
         print(msg("✔ {value} → {value2} ({count} documents)", value=a.ids[0], value2=a.ids[1], count=len(changed)))
     return 0
 

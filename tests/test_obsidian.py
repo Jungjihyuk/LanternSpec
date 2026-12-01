@@ -246,3 +246,59 @@ def test_planned_times_reach_the_report_as_written(repo):
     repo("report", "--views", "timeline")
     text = report.read_text(encoding="utf-8")
     assert "버튼 :w001t01, 2026-11-02 14:00, 2026-11-02 15:00" in text  # Mermaid, as the plugin isn't there
+
+
+def test_kanban_follows_every_stage_and_task_change_without_waiting_for_close(repo):
+    init_project(repo)
+    kanban_dir = repo.root / "docs/.obsidian/plugins/lantern-kanban"
+    kanban_dir.mkdir(parents=True)
+    (kanban_dir / "main.js").write_text("", encoding="utf-8")
+    (repo.root / "docs/.obsidian/community-plugins.json").write_text(json.dumps(["lantern-kanban"]), encoding="utf-8")
+    report = repo.root / "docs/4. 운영 기록/보고/현황.md"
+
+    def board_work(wid="W-001"):
+        text = report.read_text(encoding="utf-8")
+        data = json.loads(text.split("```lantern-kanban\n")[1].split("\n```")[0])
+        return next(w for w in data["works"] if w["id"] == wid)
+
+    # /l-plan: creating a work puts it in the plan column right away
+    repo("scaffold", "work", "로그인")
+    assert board_work()["stage"] == "plan"
+
+    # /l-design: creating 설계.md moves the work to design, waiting for approval; approving clears the wait
+    repo("scaffold", "doc", "W-001", "설계")
+    work = board_work()
+    assert work["stage"] == "design" and work["approved"] == ""
+    repo("design", "approve", "W-001", "--by", "지혁", "--understood")
+    work = board_work()
+    assert work["stage"] == "design" and work["approved"] != ""
+
+    # /l-task: creating 할 일.md moves the work to tasks
+    repo("scaffold", "doc", "W-001", "할 일")
+    assert board_work()["stage"] == "tasks"
+
+    # /l-build: task start / done update the build column and who is on the task right away
+    repo("task", "add", "W-001", "버튼", "--size", "S", "--ac", "AC-1")
+    repo("task", "start", "W-001-T01", "--by", "claude-opus-5-5")
+    work = board_work()
+    assert work["stage"] == "build"
+    assert work["tasks"][0]["state"] == "doing" and work["tasks"][0]["who"] == "ai"
+    assert work["tasks"][0]["by"] == ["claude-opus-5-5"]
+
+    repo("task", "done", "W-001-T01")
+    assert board_work()["tasks"][0]["state"] == "done"
+
+    # archive moves it to done right away
+    repo("work", "archive", "W-001")
+    assert board_work()["stage"] == "done"
+
+
+def test_scaffolding_a_later_doc_never_moves_a_work_stage_backward(repo):
+    init_project(repo)
+    repo("scaffold", "work", "로그인")
+    repo("scaffold", "doc", "W-001", "할 일")
+    repo("task", "add", "W-001", "버튼", "--size", "S", "--ac", "AC-1")
+    repo("task", "start", "W-001-T01")
+    repo("scaffold", "doc", "W-001", "설계")  # added after build started: stage stays build
+    plan = repo.root / "docs/2. 작업/W-001 로그인/기획.md"
+    assert yaml.safe_load(plan.read_text(encoding="utf-8").split("---")[1])["status"] == "구현"

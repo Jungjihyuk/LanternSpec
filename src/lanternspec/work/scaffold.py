@@ -665,6 +665,10 @@ def work_doc(project: Project, work_id: str, kind: str) -> Path:
             "links": templating.yaml_list(links),
         },
     )
+    if role in ("design", "tasks"):
+        from .stages import bump_stage
+
+        bump_stage(project, folder, role)
     return dest
 
 

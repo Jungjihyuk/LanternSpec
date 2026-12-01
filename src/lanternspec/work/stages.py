@@ -54,6 +54,43 @@ def unit_log_add(project: Project, what: str, recommended: str, chosen: str, rea
     return p
 
 
+STAGE_ROLES = ["plan", "design", "tasks", "build", "done"]  # work_status roles, in order
+
+
+def bump_stage(project: Project, folder: Path, role: str) -> list[Path]:
+    """Move a work's existing documents forward to the stage with this role (never backward).
+
+    Documents already at or ahead of that stage keep their current status.
+
+    Args:
+        project: The project.
+        folder: The work folder.
+        role: A work_status role in `STAGE_ROLES`, e.g. "design".
+
+    Returns:
+        The documents whose `status` changed.
+
+    Example:
+        >>> [p.name for p in bump_stage(project, folder, "design")]  # doctest: +SKIP
+        ['기획.md']
+    """
+    order = [project.enums.value("work_status", r) for r in STAGE_ROLES]
+    stage = project.enums.value("work_status", role)
+    target = order.index(stage)
+    changed: list[Path] = []
+    for doc_role in WORK_DOCS:
+        p = project.doc_path(folder, doc_role)
+        if not p.exists():
+            continue
+        text = read(p)
+        cur = str(frontmatter.parse(text).meta.get("status") or "")
+        if cur in order and order.index(cur) >= target:
+            continue
+        write(p, frontmatter.set_fields(text, {"status": stage}))
+        changed.append(p)
+    return changed
+
+
 def work_stage(project: Project, work_id: str, stage: str) -> list[Path]:
     """Set the stage of a work: the `status` of its 기획 · 설계 · 할 일 · 기록 documents.
 
@@ -115,11 +152,12 @@ def design_approve(project: Project, work_id: str, by: str, understood: bool | N
     """
     folder = project.find_work(work_id, include_archive=False)
     p = project.doc_path(folder, "design") if folder else None
-    if p is None or not p.exists():
+    if folder is None or p is None or not p.exists():
         raise ValueError(msg("{work_id} has no {file}", work_id=work_id, file=project.names.file("design")))
     value = f"{today()} {by}".strip()
     updates = {"approved": value} if understood is None else {"approved": value, UNDERSTOOD: YES if understood else NO}
     write(p, frontmatter.set_fields(read(p), updates))
+    bump_stage(project, folder, "design")
     return p
 
 

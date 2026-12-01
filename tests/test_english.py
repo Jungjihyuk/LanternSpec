@@ -77,11 +77,12 @@ def test_an_english_project_end_to_end(repo):
     assert (docs / "0. Templates/Plan.md").exists() and (docs / "3. Current State/Project Definition.md").exists()
     assert "Inactive" in (docs / "0. Templates/_meta/enums.yaml").read_text(encoding="utf-8")
     repo("scaffold", "work", "Sign in")
+    work = docs / "2. Work/W-001 Sign in"
+    assert frontmatter.parse((work / "Plan.md").read_text(encoding="utf-8")).meta["status"] == "Plan"
     repo("scaffold", "doc", "W-001", "Tasks")
     repo("scaffold", "doc", "W-001", "log")
-    work = docs / "2. Work/W-001 Sign in"
     assert (work / "Plan.md").exists() and (work / "Log.md").exists()
-    assert frontmatter.parse((work / "Plan.md").read_text(encoding="utf-8")).meta["status"] == "Plan"
+    assert frontmatter.parse((work / "Plan.md").read_text(encoding="utf-8")).meta["status"] == "Tasks"
     repo("task", "add", "W-001", "Sign-in button", "--size", "S", "--ac", "AC-1")
     tasks = (work / "Tasks.md").read_text(encoding="utf-8")
     assert "- [ ] W-001-T01 Sign-in button [size:: 1h] [ac:: AC-1]" in tasks and "{{Task" not in tasks
