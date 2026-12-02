@@ -140,8 +140,8 @@ lantern retro note W-012-T03 --stuck "무엇에 막혔나" --solved "어떻게 �
 2. 모든 할 일이 끝나면 `lantern loop finish W-012`를 실행한다. 모든 AC의 마지막 시도가 통과이고 전체 테스트(<!-- lantern:if build.test -->`<<build.test>>`<!-- lantern:endif -->)가 통과하고, 연결된 테스트 · 설정 파일이 그대로이고 실행된 테스트 수가 줄지 않았을 때만 `✔`이다.
    - `✔` → 4단계로.
    - `✖` → 통과하지 못한 AC마다 고칠 할 일을 추가하고(`lantern task add W-012 "<AC-n 맞추기>" --size <<size.s>> --ac AC-n`) 1단계의 구현으로 돌아가 이 절을 다시 돈다. `<<file.record>>`에 "큰 반복 n회차: 실패한 AC · 원인 한 줄"을 남기고, 줄 끝에 `[<<retro.run>>:: 실행 ID]`를 붙인다 (실행 ID는 `lantern loop start W-012`가 알려 준다).
-   - `⛔`(무효) 또는 "회차 한도"가 나오면 멈추고 보고한다 (한 일 · 남은 실패 · 골라야 할 것). 무효는 테스트가 바뀌었거나 실행된 테스트 수가 줄었다는 뜻이니, 출력된 내용을 그대로 적는다.
-3. **회고:** 반복이 끝나면(`✔` · `⛔` · 한도) `lantern retro add W-012`를 실행한다. 첫 시도에 통과하지 못한 수락 기준(또는 검증)마다 회고 줄은 lantern이 이미 써 두었다 — 사실 칸(시각 · 작업 · 시도 · 결과 · 실행)은 고치지 않는다. 명령이 판단할 줄을 보여 주면 줄마다 `lantern retro judge <실행 ID> <AC-n 또는 검증> --weakness <<retro_weakness.spec>> --remedy <<retro_remedy.lanternspec>> --hypothesis "한 줄"`로 판단 칸을 채운다.
+   - `⛔`(무효) 또는 "회차 한도"가 나오면 **3번의 회고를 먼저 채운 뒤** 멈추고 보고한다 (한 일 · 남은 실패 · 골라야 할 것). 무효는 테스트가 바뀌었거나 실행된 테스트 수가 줄었다는 뜻이니, 출력된 내용을 그대로 적는다.
+3. **회고:** 반복이 끝나면(`✔` · `⛔` · 한도) `lantern retro add W-012`를 실행한다. 첫 시도에 통과하지 못한 수락 기준(또는 검증)마다 회고 항목은 lantern이 이미 써 두었다 — 위 줄(시각 · 작업 · 시도 · 결과 · 실행)과 `<<retro.detail>>` 줄은 고치지 않는다. 명령이 판단할 줄을 보여 주면 줄마다 `lantern retro judge <실행 ID> <AC-n 또는 검증> --weakness <<retro_weakness.spec>> --remedy <<retro_remedy.lanternspec>> --hypothesis "한 줄"`로 판단 칸을 채운다.
    - 약점 · 보완은 명령이 보여 주는 목록에서만 고른다 (목록 밖의 값은 거절된다). 가설은 **확인한 사실로** 한 줄만 쓰고, 추측이면 추측이라고 쓴다. 버전이나 원인을 지어내지 않는다. 제안(`--suggestion`)은 선택이다.
    - 확인(`[<<retro.confirmed>>:: ✅]`)은 사람이 주 1회 `lantern retro review`로 한다. 네가 확인하지 않는다.
 <!-- lantern:endif -->
@@ -169,8 +169,8 @@ lantern retro note W-012-T03 --stuck "무엇에 막혔나" --solved "어떻게 �
    - 남은 지적 없음 → 4단계로.
    - 꾸러미를 만들었는데 기록이 없다고 하면(`꾸러미를 만들었고 검토자의 답을 기다리는 중`) 검토자의 답이 형식에 맞지 않았거나 기록되지 못한 것이다. 같은 꾸러미로 검토자를 **한 번만 더** 불러 모든 항목에 형식대로 답하게 한다. 그래도 기록되지 않으면 멈추고 사람에게 넘긴다. **판정을 네가 직접 기록하지 않는다 (`lantern review record W-012 --file <답 파일>`은 검토자의 답을 파일로 받는 경우에만 쓴다)**<!-- lantern:if review_subagent --> (Claude Code에서는 hook이 기록한다. 직접 기록한 회차는 보관 때 ⚠로 남는다)<!-- lantern:endif -->.
    - 지적이 남음 → 지적마다 고친다 (근거 `파일:줄`을 따라). 테스트를 약하게 고치지 않는다. 고친 뒤 테스트를 다시 돌리고(자동 반복이면 `lantern loop finish W-012`) 1번으로 돌아가 다시 검토를 받는다.
-   - 회차가 남지 않았다고 하면 멈추고 사람에게 남은 지적을 그대로 보고한다 (한 일 · 남은 지적 · 골라야 할 것).
-3. 지적이 있었으면 AI 회고에 `[<<retro.check>>:: <<retro_check.review>>]` 줄이 자동으로 쌓인다. 반복의 회고처럼 `lantern retro add W-012`로 판단 칸을 채운다 (검토가 틀린 경우도 약점 `<<retro_weakness.verification>>`으로 남긴다).
+   - 회차가 남지 않았다고 하면 **3번의 회고 판단을 먼저 채운 뒤** 멈추고 사람에게 남은 지적을 그대로 보고한다 (한 일 · 남은 지적 · 골라야 할 것).
+3. 지적이 있었으면(통과로 끝나든 회차 한도로 멈추든) AI 회고에 `[<<retro.check>>:: <<retro_check.review>>]` 항목이 자동으로 쌓인다. `lantern retro add W-012`로 실행 ID와 목록을 확인한 뒤 `lantern retro judge <실행 ID> review --weakness <<retro_weakness.verification>> --remedy <<retro_remedy.harness_config>> --hypothesis "한 줄"`로 판단 칸을 채운다 (검토가 틀린 경우도 약점 `<<retro_weakness.verification>>`으로 남기고, 확인은 사람이 한다).
 <!-- lantern:endif -->
 
 ## 4. 모두 끝나면 — 현재 상태에 반영

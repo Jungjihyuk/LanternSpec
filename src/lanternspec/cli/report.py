@@ -85,7 +85,7 @@ def cmd_eval(a: argparse.Namespace) -> int:
 
 
 def cmd_retro(a: argparse.Namespace) -> int:
-    """`lantern retro add|note|judge|confirm|review` — the AI retro: rows of loops, what the AI got stuck on, its judgment, confirmation."""
+    """`lantern retro add|note|judge|confirm|review|show` — the AI retro: loop rows, stuck notes, judgment, confirmation, run details."""
     from ..report import retro
 
     project = _p()
@@ -99,7 +99,10 @@ def cmd_retro(a: argparse.Namespace) -> int:
             print(f"{row.date} {retro.render_row(row, project.names)}")
         return 0
     if not a.args:
-        raise CliError("lantern retro add W-012 · note W-012-T03 · judge <run> <key> · confirm <run> <key>")
+        raise CliError("lantern retro add W-012 · note W-012-T03 · judge <run> <key> · confirm <run> <key> · show <run>")
+    if a.action == "show":
+        print(retro.show(project, a.args[0]))
+        return 0
     if a.action == "add":
         added = retro.record(project, a.args[0])
         print(
@@ -234,8 +237,10 @@ def register(add: Add) -> None:
     add("map", cmd_map, msg("Update the MOC"))
     p = add("eval", cmd_eval, msg("Evaluate AI work — which setups helped (run records)"))
     p.add_argument("--json", action="store_true")
-    p = add("retro", cmd_retro, msg("AI retro: add rows of a finished loop · note what the AI got stuck on · judge · confirm · review"))
-    p.add_argument("action", choices=["add", "note", "judge", "confirm", "review"])
+    p = add(
+        "retro", cmd_retro, msg("AI retro: add rows of a finished loop · note what the AI got stuck on · judge · confirm · review · show")
+    )
+    p.add_argument("action", choices=["add", "note", "judge", "confirm", "review", "show"])
     p.add_argument("args", nargs="*")
     p.add_argument("--stuck", help=msg("note: what the AI got stuck on, one line"))
     p.add_argument("--solved", help=msg("note: how it got past it, one line"))

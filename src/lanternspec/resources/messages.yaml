@@ -1744,7 +1744,7 @@
 "✖ The whole suite did not pass (try {n} for {ac}) — nothing is judged per criterion without build.test_one": {ko: "✖ 전체 테스트가 통과하지 못했습니다 ({ac}의 {n}번째 시도) — build.test_one이 없으면 수락 기준별로 판정하지 않습니다"}
 "  R (remedy): {items}": {ko: "  R(보완): {items}"}
 "  W (weakness): {items}": {ko: "  W(약점): {items}"}
-"AI retro: add rows of a finished loop · note what the AI got stuck on · judge · confirm · review": {ko: "AI 회고: 끝난 반복의 줄 더하기 · AI가 막힌 것 적기 · 판단 · 확인 · 검토"}
+"AI retro: add rows of a finished loop · note what the AI got stuck on · judge · confirm · review · show": {ko: "AI 회고: 끝난 반복의 줄 더하기 · AI가 막힌 것 적기 · 판단 · 확인 · 검토 · 상세 보기"}
 "note: what the AI got stuck on, one line": {ko: "note: AI가 무엇에 막혔나, 한 줄"}
 "note: how it got past it, one line": {ko: "note: 어떻게 풀었나, 한 줄"}
 "No such work or task: {target}": {ko: "그런 작업이나 할 일이 없습니다: {target}"}
@@ -1782,6 +1782,12 @@
 "test file changed: {path}": {ko: "테스트 파일 변경: {path}"}
 "test config changed: {path}": {ko: "테스트 설정 변경: {path}"}
 "test count dropped: {path}": {ko: "테스트 수 감소: {path}"}
+"No retro or run-log entries for run {run}": {ko: "실행 {run}에 해당하는 회고나 실행 기록이 없습니다"}
+"Run log ({count} entries):": {ko: "실행 기록 ({count}건):"}
+"AI retro:": {ko: "AI 회고:"}
+"loop start": {ko: "반복 시작"}
+"round {n}: {result}": {ko: "{n}회차: {result}"}
+"review round {n}: {issues} issues / {items} items": {ko: "검토 {n}회차: 지적 {issues}건 / {items}항목"}
 "✔ {rel} — the review pack": {ko: "✔ {rel} — 검토 꾸러미"}
 "Run the reviewer in a fresh context, then record what it said:": {ko: "새 문맥에서 검토자를 돌리고, 그 답을 기록하세요:"}
 "Call the `{reviewer}` sub-agent with: Review {work}, the pack is {rel}": {ko: "`{reviewer}` 서브 에이전트를 부르세요: {work}을(를) 검토해 줘, 꾸러미는 {rel}"}

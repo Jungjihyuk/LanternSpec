@@ -345,6 +345,8 @@ def test_the_review_row_is_judged_like_any_other(repo, work):
     run = _retro_rows(repo)[0].run
     repo("retro", "judge", run, "review", "--weakness", "검증", "--remedy", "하네스 설정", "--hypothesis", "테스트가 약했다")
     assert _retro_rows(repo)[0].judged
+    _, out = repo("retro", "show", run)
+    assert "R2 — tests/test_login.py:3 — 기대값이 없다" in out and "R3 — 근거를 대지 못했다" in out
 
 
 # --------------------------------------------------------------------------- the reviewer's definition for Claude Code

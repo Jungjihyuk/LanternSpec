@@ -498,3 +498,22 @@ def test_stuck_notes_pass_the_check_and_stay_with_loop_lines(repo, built):
     rows = _rows(repo)
     assert [r.key for r in rows] == ["막힘", "AC-1"] and rows[1].tries == 3
     assert retro.problems(built, _file(repo).read_text(encoding="utf-8")) == []
+
+
+def test_show_prints_retro_entry_and_full_loop_run_log(repo, work):
+    _loop_with_one_slow_criterion(repo)
+    run = _run_id(work)
+    _, out = repo("retro", "show", run)
+    assert "AI 회고:" in out and "실행 기록" in out and "AC-1 #1: fail" in out and "AC-1 #3: pass" in out
+    code, err = repo("retro", "show", "deadbeef", ok=False)
+    assert code == 1 and "deadbeef" in err
+
+
+def test_review_only_build_skill_still_tells_the_ai_how_to_judge_before_stopping():
+    from lanternspec.core.profile import DEFAULTS, Profile, _deep_merge
+    from lanternspec.tools import get
+    from lanternspec.tools.skills import generate
+
+    review_only = generate(Profile(data=_deep_merge(DEFAULTS, {"build": {"loop": "off", "review": "on"}})), [get("claude")])
+    body = review_only[".claude/skills/l-build/SKILL.md"]
+    assert "회고 판단을 먼저 채운 뒤" in body and "lantern retro judge <실행 ID> review" in body

@@ -773,6 +773,84 @@ def review(project: Project) -> list[tuple[Path, Row]]:
     return [(p, r) for p, r in pairs if not r.confirmed]
 
 
+def format_run(run: str, entries: list[dict[str, Any]], rows: list[Row], names: Names) -> str:
+    """Format the retro entries and full run-log timeline of one run ID for terminal reading.
+
+    Args:
+        run: The run ID (e.g. "c3431108").
+        entries: Run-log records whose `run` equals `run`, in order.
+        rows: AI retro rows whose `run` equals `run`.
+        names: The project's names.
+
+    Returns:
+        Multi-line human-readable summary of the retro rows and raw run-log events.
+
+    Example:
+        >>> from lanternspec.core.names import load
+        >>> ev = [{"kind": "review", "at": "2026-12-02T00:13:00+09:00", "round": 1, "items": 3, "issues": 1, "issue_list": ["R2 — bad"]}]
+        >>> "R2 — bad" in format_run("c3431108", ev, [], load("ko"))
+        True
+    """
+    out: list[str] = []
+    if rows:
+        out.append(msg("AI retro:"))
+        for row in rows:
+            out.append(f"  {row.date} {render_row(row, names)}")
+    if entries:
+        if out:
+            out.append("")
+        out.append(msg("Run log ({count} entries):", count=len(entries)))
+        start = next((e for e in entries if e.get("kind") == "loop" and e.get("event") == "start"), {})
+        for e in entries:
+            at = str(e.get("at") or "")[11:16] or "--:--"
+            kind = e.get("kind")
+            if kind == "loop" and e.get("event") == "start":
+                cmd = str((e.get("settings") or {}).get("test") or "").strip()
+                out.append(f"  · {at} {msg('loop start')}" + (f" ({cmd})" if cmd else ""))
+            elif kind == "attempt":
+                ac, n, res = e.get("ac", ""), e.get("attempt", 0), e.get("result", "")
+                failed = str(e.get("failed_check") or "").strip()
+                out.append(f"  · {at} {ac} #{n}: {res}" + (f" — {failed}" if failed else ""))
+            elif kind == "loop" and e.get("event") == "end":
+                n, res = e.get("round", 0), e.get("result", "")
+                extra = _invalid_detail(e) if e.get("violations") else _suite_detail(start, e) if res != "passed" else ""
+                out.append(f"  · {at} {msg('round {n}: {result}', n=n, result=res)}" + (f" — {extra}" if extra else ""))
+            elif kind == "review":
+                n, issues, items = e.get("round", 0), e.get("issues", 0), e.get("items", 0)
+                who = " / ".join(x for x in (str(e.get("tool") or ""), str(e.get("model") or "")) if x)
+                head = msg("review round {n}: {issues} issues / {items} items", n=n, issues=issues, items=items)
+                out.append(f"  · {at} {head}" + (f" [{who}]" if who else ""))
+                for item in e.get("issue_list") or []:
+                    out.append(f"      - {item}")
+    return "\n".join(out) if out else run
+
+
+def show(project: Project, run: str) -> str:
+    """Show the retro entries and full run-log details for one run ID.
+
+    Args:
+        project: The project.
+        run: The run ID (e.g. "c3431108" or "n-1a2b3c4d").
+
+    Returns:
+        Formatted text with the retro entries and every matching run-log event.
+
+    Raises:
+        ValueError: No retro entry or run-log record matches `run`.
+
+    Example:
+        >>> show(project, "c3431108")  # doctest: +SKIP
+        'AI 회고: ...'
+    """
+    from .evaluate import load_runs
+
+    rows = [row for _, row in all_rows(project) if row.run == run]
+    entries = [e for e in load_runs(project) if e.get("run") == run]
+    if not rows and not entries:
+        raise ValueError(msg("No retro or run-log entries for run {run}", run=run))
+    return format_run(run, entries, rows, project.names)
+
+
 def problems(project: Project, text: str) -> list[tuple[int, str, str]]:
     """Find what a monthly file holds that the names and lists do not know.
 
