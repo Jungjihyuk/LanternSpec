@@ -7,6 +7,16 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill and the AI retro template)
+
+### Added
+- **`lantern retro show <run ID>`** — shows one run's retro entries and its run log (loop rounds and each review round's issue list) in one place. `retro add` now also shows the failure or review issues next to each entry to judge
+
+### Changed
+- **AI retro entries come in two tiers** — the top line holds the time, the work (with its title), tries, result and run; under it a `detail` line says what failed (failing tests or a summary of review issues) and a `judgment` line holds the weakness, remedy, hypothesis, suggestion and confirmation. Old one-line entries are still read
+- **`/l-build` fills in the retro before stopping** — when the loop stops as invalid or at its round limit, or the build review hits its round limit, the AI fills in the retro judgment first and then hands over to the person
+- **The review retro entry is named `구현 검토`** — in newly created Korean projects review entries are written as `[검증:: 구현 검토]` (an existing project's `enums.yaml` is left as it is)
+
 ## [0.5.1] - 2026-12-02
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill and the `lantern-reviewer` sub-agent install)
