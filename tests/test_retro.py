@@ -209,14 +209,76 @@ def test_a_label_word_inside_the_guess_does_not_become_a_field():
 def test_a_row_reads_back_as_it_was_written():
     names = load_names("ko")
     row = retro.Row(
-        "2026-11-20", "09:31", "W-012", "AC-2", False, 3, "통과", "a1b2", "명세", "LanternSpec", "문구가 없었다", "칸을 더한다", True
+        "2026-11-20",
+        "09:31",
+        "W-012",
+        "AC-2",
+        False,
+        3,
+        "통과",
+        "a1b2",
+        "명세",
+        "LanternSpec",
+        "문구가 없었다",
+        "칸을 더한다",
+        True,
+        title="로그인",
+        detail="tests/test_login.py: AssertionError",
     )
-    line = retro.render_row(row, names)
-    assert line == (
+    rendered = retro.render_row(row, names)
+    assert rendered == (
+        "- **09:31 W-012** (로그인) · AC-2 [시도:: 3] [결과:: 통과] [실행:: a1b2]\n"
+        "  - **내용:** tests/test_login.py: AssertionError\n"
+        "  - **판단:** [약점:: 명세] [보완:: LanternSpec] 가설: 문구가 없었다 / 제안: 칸을 더한다 [확인:: ✅]"
+    )
+    assert retro.parse_row(rendered, "2026-11-20", names) == row
+
+
+def test_legacy_single_line_row_still_parses():
+    names = load_names("ko")
+    legacy = (
+        "## 2026-11-20\n"
         "- 09:31 W-012 AC-2 [시도:: 3] [결과:: 통과] [약점:: 명세] [보완:: LanternSpec] [실행:: a1b2] "
-        "가설: 문구가 없었다 / 제안: 칸을 더한다 [확인:: ✅]"
+        "가설: 문구가 없었다 / 제안: 칸을 더한다 [확인:: ✅]\n"
     )
-    assert retro.parse_row(line, "2026-11-20", names) == row
+    (row,) = retro.parse(legacy, names)
+    assert (row.date, row.time, row.work, row.key, row.tries, row.result, row.weakness, row.remedy, row.confirmed) == (
+        "2026-11-20",
+        "09:31",
+        "W-012",
+        "AC-2",
+        3,
+        "통과",
+        "명세",
+        "LanternSpec",
+        True,
+    )
+    assert (row.hypothesis, row.suggestion, row.detail, row.title) == ("문구가 없었다", "칸을 더한다", "", "")
+
+
+def test_details_are_captured_for_ac_suite_and_invalid_and_rejudge_stays_clean(repo, work):
+    _loop_with_one_slow_criterion(repo)
+    (row,) = _rows(repo)
+    assert row.title == "카카오 로그인" and "test_login" in row.detail
+    text = _file(repo).read_text(encoding="utf-8")
+    assert "  - **내용:** " in text
+    _judge(repo, work)
+    _judge(repo, work, weakness="컨텍스트", hypothesis="다시 판단")
+    text = _file(repo).read_text(encoding="utf-8")
+    assert text.count("  - **판단:** ") == 1 and text.count("  - **내용:** ") == 1
+    assert _rows(repo)[0].detail == row.detail
+
+
+def test_invalid_pass_detail_records_the_violation(repo, work):
+    repo("loop", "start", "W-001")
+    _implement(repo, "login")
+    _implement(repo, "logout")
+    repo("loop", "attempt", "W-001", "AC-1")
+    repo("loop", "attempt", "W-001", "AC-2")
+    (repo.root / "tests" / "test_login.py").write_text("# weakened", encoding="utf-8")
+    repo("loop", "finish", "W-001", ok=False)
+    (row,) = _rows(repo)
+    assert "tests/test_login.py" in row.detail and "테스트 파일 변경" in row.detail
 
 
 # --------------------------------------------------------------------------- judging and confirming

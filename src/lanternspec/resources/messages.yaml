@@ -1776,6 +1776,12 @@
 "{field} is not a field of an AI retro row": {ko: "{field}은(는) AI 회고 줄의 칸이 아닙니다"}
 "{key}: the weakness and the remedy are filled together": {ko: "{key}: 약점과 보완은 함께 채웁니다"}
 "⚠ The AI retro could not be written: {problem}": {ko: "⚠ AI 회고를 쓰지 못했습니다: {problem}"}
+"{first} (+{more} more)": {ko: "{first} (외 {more}건)"}
+"exit code {code}": {ko: "종료 코드 {code}"}
+"unpassed {acs}": {ko: "미통과 {acs}"}
+"test file changed: {path}": {ko: "테스트 파일 변경: {path}"}
+"test config changed: {path}": {ko: "테스트 설정 변경: {path}"}
+"test count dropped: {path}": {ko: "테스트 수 감소: {path}"}
 "✔ {rel} — the review pack": {ko: "✔ {rel} — 검토 꾸러미"}
 "Run the reviewer in a fresh context, then record what it said:": {ko: "새 문맥에서 검토자를 돌리고, 그 답을 기록하세요:"}
 "Call the `{reviewer}` sub-agent with: Review {work}, the pack is {rel}": {ko: "`{reviewer}` 서브 에이전트를 부르세요: {work}을(를) 검토해 줘, 꾸러미는 {rel}"}

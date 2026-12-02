@@ -1,19 +1,24 @@
-"""The AI retro: one line for each criterion (or check) that did not pass on the first try of a loop, and for what the AI got stuck on.
+"""The AI retro: one entry per criterion or check that failed its first try, and for what the AI got stuck on.
 
-The facts of a line (time · work · tries · result · run) are written by code from the run log when a loop ends. The
-judgment (weakness · remedy · hypothesis · suggestion) is filled by the AI through `lantern retro judge`, which only
-accepts the values in enums.yaml, and a person confirms it. The file is one per month: `4. 운영 기록/AI 회고/YYYY-MM.md`.
+The facts of an entry (time · work · tries · result · run, plus a `detail` sub-bullet of what failed or was flagged) are
+written by code from the run log when a loop or review ends. The judgment (`judgment` sub-bullet: weakness · remedy ·
+hypothesis · suggestion) is filled by the AI through `lantern retro judge`, which only accepts the values in enums.yaml,
+and a person confirms it. The file is one per month: `4. 운영 기록/AI 회고/YYYY-MM.md`.
 
-    - 09:31 W-012 AC-2 [시도:: 3] [결과:: 통과] [약점:: 명세] [보완:: LanternSpec] [실행:: a1b2c3d4] 가설: … / 제안: … [확인:: ✅]
+    - **09:31 W-012** (로그인) · AC-2 [시도:: 3] [결과:: 통과] [실행:: a1b2c3d4]
+      - **내용:** tests/test_login.py::test_expired: AssertionError: 500 != 401
+      - **판단:** [약점:: 명세] [보완:: LanternSpec] 가설: … / 제안: … [확인:: ✅]
 
-A stuck line is the AI's own note (`lantern retro note`), in any way of building: nothing measured it, so it has no tries or result.
+A stuck entry is the AI's own note (`lantern retro note`), in any way of building: nothing measured it, so it has no tries or result.
 
-    - 18:59 W-005 [막힘:: 자동 커밋 연결이 아니면 멈춘다] [할 일:: W-005-T02] [해결:: isolation_level=None] [실행:: n-1a2b3c4d]
+    - **18:59 W-005** (DB) · [막힘:: 자동 커밋 연결이 아니면 멈춘다] [할 일:: W-005-T02] [해결:: isolation_level=None] [실행:: n-1a2b3c4d]
+
+Legacy single-line rows written by earlier versions are still parsed cleanly.
 
 Responsibilities:
-    - work out the rows of a finished loop from its run-log lines (a pure function)
-    - read and write the monthly file: rows under a date heading, and the summary section
-    - write a line for what the AI got stuck on
+    - work out the rows of a finished loop or review from its run-log lines (pure functions)
+    - read and write the monthly file: entries under a date heading, and the summary section
+    - write an entry for what the AI got stuck on
     - judge · confirm a row, list the unconfirmed rows
     - find the values and fields of a row that the lists and names do not know
 
@@ -38,16 +43,20 @@ from ..core.project import Project, now_iso, read, write
 from ..core.taskfile import ATTR, find_task, parse_tasks
 from ..work.scaffold import create_from_template
 
-ROW = re.compile(r"^- (\d{2}:\d{2}) (W-\d{3,}) (.*)$")
+ROW = re.compile(r"^- (?:\*\*)?(\d{2}:\d{2}) (W-\d{3,})(?:\*\*)?(?:\s+\(([^)]+)\))?(?:\s+·)?\s+(.*)$")
+SUB = re.compile(r"^\s{2,}-\s+(.*)$")
+SUB_LABEL = re.compile(r"^(?:\*\*([^:*]+):\*\*|([^:\[\]]+):)\s*(.*)$")
 DAY = re.compile(r"^## (\d{4}-\d{2}-\d{2})\s*$")
 TARGET = re.compile(r"^(W-\d{3,})(-T\d{2,})?$")
 MONTH_FILE = re.compile(r"^\d{4}-\d{2}\.md$")
 CONFIRMED = "✅"
+DETAIL_LIMIT = 160
+NON_INLINE_ROLES = ("hypothesis", "suggestion", "detail", "judgment")
 
 
 @dataclass
 class Row:
-    """One retro line.
+    """One retro entry.
 
     Attributes:
         date: The day it is under, "2026-11-20".
@@ -65,10 +74,13 @@ class Row:
         suggestion: Judgment: what to change, one line.
         confirmed: Whether a person confirmed the judgment.
         other: Fields on the line that this module does not know, kept as written.
-        line: The 0-based line in the file; -1 for a row not in a file yet.
+        line: The 0-based start line in the file; -1 for a row not in a file yet.
         stuck: What the AI got stuck on; "" when the line is not a stuck line.
         solved: How it got past it; "" when it did not, or not yet.
         task: The task it got stuck in ("W-005-T02"); "" when only the work is known.
+        title: The work's short title (from its folder name), e.g. "로그인"; "" when unknown.
+        detail: Fact summary of what failed or was flagged, one line; "" when none.
+        end_line: The 0-based exclusive end line in the file; -1 when not in a file yet.
 
     Example:
         >>> Row("2026-11-20", "09:31", "W-012", "AC-2", False, 3, "통과", "a1b2").confirmed
@@ -93,6 +105,9 @@ class Row:
     stuck: str = ""
     solved: str = ""
     task: str = ""
+    title: str = ""
+    detail: str = ""
+    end_line: int = -1
 
     @property
     def judged(self) -> bool:
@@ -106,6 +121,51 @@ def _clean(text: str, names: Names) -> str:
     for label in (names.retro_attr("hypothesis"), names.retro_attr("suggestion")):
         text = text.replace(f"{label}:", f"{label} -")
     return re.sub(r"\s+", " ", text).strip()
+
+
+def _clean_detail(text: str) -> str:
+    """One short line for a factual detail sub-bullet."""
+    one = re.sub(r"\s+", " ", text).strip()
+    return one if len(one) <= DETAIL_LIMIT else one[: DETAIL_LIMIT - 1].rstrip() + "…"
+
+
+def _work_title(project: Project, work_id: str) -> str:
+    """Short title of a work from its folder name (`W-012 로그인` → `로그인`), safe inside parentheses."""
+    folder = project.find_work(work_id)
+    if folder is None:
+        return ""
+    title = folder.name.removeprefix(work_id).strip()
+    return re.sub(r"\s+", " ", title.replace("(", " ").replace(")", " ")).strip()
+
+
+def _suite_detail(start: dict[str, Any], end: dict[str, Any]) -> str:
+    """One-line fact summary for a failed whole-suite round."""
+    parts: list[str] = []
+    cmd = str((start.get("settings") or {}).get("test") or "").strip()
+    if cmd:
+        parts.append(cmd)
+    unpassed = [str(x) for x in (end.get("unpassed") or []) if x]
+    if unpassed:
+        parts.append(msg("unpassed {acs}", acs=", ".join(unpassed)))
+    if code := end.get("exit"):
+        parts.append(msg("exit code {code}", code=code))
+    return _clean_detail(" · ".join(parts))
+
+
+def _invalid_detail(end: dict[str, Any]) -> str:
+    """One-line fact summary for an invalid-pass round."""
+    parts: list[str] = []
+    for v in end.get("violations") or []:
+        kind, path = str(v.get("kind") or ""), str(v.get("path") or "")
+        if kind == "test":
+            parts.append(msg("test file changed: {path}", path=path))
+        elif kind == "config":
+            parts.append(msg("test config changed: {path}", path=path))
+        elif kind == "count":
+            parts.append(msg("test count dropped: {path}", path=path))
+        elif path or kind:
+            parts.append(f"{kind}: {path}".strip(": "))
+    return _clean_detail(" · ".join(parts))
 
 
 def rows_from_run(lines: list[dict[str, Any]], enums: Enums) -> list[Row]:
@@ -149,13 +209,28 @@ def rows_from_run(lines: list[dict[str, Any]], enums: Enums) -> list[Row]:
         done = tries[-1]["result"] == PASS
         if tries[0]["result"] == PASS and done:
             continue  # passed at once and stayed passed: nothing to look back on
-        rows.append(Row(date, str(tries[0].get("at") or "")[11:16], work, ac, False, len(tries), passed if done else stopped_, run))
+        failed = next((str(t.get("failed_check") or "") for t in reversed(tries) if t.get("failed_check")), "")
+        rows.append(
+            Row(
+                date,
+                str(tries[0].get("at") or "")[11:16],
+                work,
+                ac,
+                False,
+                len(tries),
+                passed if done else stopped_,
+                run,
+                detail=_clean_detail(failed),
+            )
+        )
     for kind, result in (("suite", FAILED), ("invalid", INVALID)):
         bad = [i for i, e in enumerate(ends) if e.get("result") == result and (result == INVALID or e.get("exit"))]
         if not bad:
             continue
         later_pass = any(e.get("result") == PASSED for e in ends[bad[-1] + 1 :])  # the order of the rounds, not their clock
         tries = len(bad) + (1 if later_pass else 0)  # like a criterion: the try that passed is a try too
+        last_bad = ends[bad[-1]]
+        detail = _suite_detail(lines[0], last_bad) if kind == "suite" else _invalid_detail(last_bad)
         rows.append(
             Row(
                 date,
@@ -166,13 +241,14 @@ def rows_from_run(lines: list[dict[str, Any]], enums: Enums) -> list[Row]:
                 tries,
                 passed if later_pass else stopped_,
                 run,
+                detail=detail,
             )
         )
     return rows
 
 
 def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) -> list[Row]:
-    """Work out the retro row of a work's review: one `[검증:: 검토]` row when a round found issues and the review is over.
+    """Work out the retro row of a work's review: one `[검증:: 구현 검토]` row when a round found issues and the review is over.
 
     Args:
         rounds: The review rounds (`work.review.Round`), oldest first.
@@ -181,8 +257,8 @@ def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) ->
         enums: The project's lists (the result and check names).
 
     Returns:
-        The row, with the number of rounds as its tries and "통과" when the last round was clean, else "중단";
-        empty when the review is not over or no round found an issue.
+        The row, with the number of rounds as its tries, the last round with issues summarized in `detail`,
+        and "통과" when the last round was clean, else "중단"; empty when the review is not over or no round found an issue.
 
     Example:
         >>> from lanternspec.core.enums import load
@@ -190,12 +266,18 @@ def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) ->
         >>> found = Round(1, "2026-11-20T09:00:00+09:00", "m", 5, 2, 0, ["x"], "r1", "hook")
         >>> clean = Round(2, "2026-11-20T09:30:00+09:00", "m", 5, 0, 0, [], "r1", "hook")
         >>> done = [found, clean]
-        >>> [(r.key, r.tries, r.result) for r in rows_from_review(done, "W-1", True, load())]
-        [('검토', 2, '통과')]
+        >>> [(r.key, r.tries, r.result, r.detail) for r in rows_from_review(done, "W-1", True, load())]
+        [('구현 검토', 2, '통과', 'x')]
     """
     first = next((r for r in rounds if r.issues), None)
     if not ended or first is None:
         return []
+    last_bad = next(r for r in reversed(rounds) if r.issues)
+    issues = [str(x).strip() for x in (last_bad.issue_list or []) if str(x).strip()]
+    detail = ""
+    if issues:
+        head = _clean_detail(issues[0])
+        detail = msg("{first} (+{more} more)", first=head, more=len(issues) - 1) if len(issues) > 1 else head
     result = "passed" if not rounds[-1].issues else "stopped"
     return [
         Row(
@@ -207,6 +289,7 @@ def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) ->
             len(rounds),
             enums.value("retro_result", result),
             first.run,
+            detail=detail,
         )
     ]
 
@@ -215,16 +298,16 @@ def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) ->
 
 
 def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | None:
-    """Read one retro line.
+    """Read one retro entry (a single legacy line or a header line with indented sub-bullets).
 
     Args:
-        line: A line of the file.
+        line: One retro entry (single line or multi-line block joined by newlines).
         date: The day heading it is under.
         names: The project's names (the field names).
-        line_no: Its 0-based line in the file.
+        line_no: Its 0-based start line in the file.
 
     Returns:
-        The row; None when the line is not a row.
+        The row; None when the header line is not a row.
 
     Example:
         >>> from lanternspec.core.names import load
@@ -233,22 +316,46 @@ def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | No
         >>> (row.key, row.tries, row.result, row.hypothesis, row.suggestion)
         ('AC-2', 3, '통과', '문구가 없었다', '칸을 더한다')
     """
-    m = ROW.match(line)
+    block = line.split("\n")
+    m = ROW.match(block[0])
     if not m:
         return None
-    rest = m.group(3)
+    title = (m.group(3) or "").strip()
+    rest = m.group(4)
     key = ""
-    if ac := re.match(r"(AC-\d+)\s+(.*)$", rest):
+    if ac := re.match(r"(AC-\d+)(?:\s+·)?\s+(.*)$", rest):
         key, rest = ac.group(1), ac.group(2)
     fields: dict[str, str] = {}
     other: list[str] = []
-    for name, value in ATTR.findall(rest):
-        role = names.retro_attr_role(name.strip())
-        if role in names.table["retro_attrs"] and role not in ("hypothesis", "suggestion"):
-            fields[role] = value.strip()
-        else:
-            other.append(f"[{name.strip()}:: {value.strip()}]")
-    text = ATTR.sub("", rest).strip()
+
+    def _collect(chunk: str) -> str:
+        for name, value in ATTR.findall(chunk):
+            role = names.retro_attr_role(name.strip())
+            if role in names.table["retro_attrs"] and role not in NON_INLINE_ROLES:
+                fields[role] = value.strip()
+            else:
+                other.append(f"[{name.strip()}:: {value.strip()}]")
+        return ATTR.sub("", chunk).strip()
+
+    text_parts = [_collect(rest)]
+    detail = ""
+    for sub in block[1:]:
+        sm = SUB.match(sub)
+        if not sm:
+            continue
+        body = sm.group(1).strip()
+        if lm := SUB_LABEL.match(body):
+            label = (lm.group(1) or lm.group(2) or "").strip()
+            sub_body = lm.group(3).strip()
+            if names.retro_attr_role(label) == "detail":
+                detail = sub_body
+                continue
+            if names.retro_attr_role(label) == "judgment":
+                text_parts.append(_collect(sub_body))
+                continue
+        text_parts.append(_collect(body))
+
+    text = " ".join(p for p in text_parts if p)
     hyp, sug = re.escape(names.retro_attr("hypothesis")), re.escape(names.retro_attr("suggestion"))
     h = re.search(rf"{hyp}:\s*(.*?)\s*(?:/\s*{sug}:|$)", text)
     s = re.search(rf"{sug}:\s*(.*)$", text)
@@ -274,48 +381,59 @@ def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | No
         confirmed=fields.get("confirmed", "") == CONFIRMED,
         other=other,
         line=line_no,
+        title=title,
+        detail=detail,
+        end_line=line_no + len(block) if line_no >= 0 else -1,
     )
 
 
 def render_row(row: Row, names: Names) -> str:
-    """Write one retro line.
+    r"""Write one retro entry as a header line with optional `detail` and `judgment` sub-bullets.
 
     Args:
         row: The row.
         names: The project's names (the field names).
 
     Returns:
-        The line, in the order the facts, the judgment fields, the run, then the free text and the confirmation.
+        The rendered entry (1 to 3 lines joined by newlines).
 
     Example:
         >>> from lanternspec.core.names import load
         >>> render_row(Row("2026-11-20", "09:31", "W-012", "AC-2", False, 3, "통과", "a1b2"), load("ko"))
-        '- 09:31 W-012 AC-2 [시도:: 3] [결과:: 통과] [실행:: a1b2]'
+        '- **09:31 W-012** · AC-2 [시도:: 3] [결과:: 통과] [실행:: a1b2]'
     """
     a = names.retro_attr
+    head = f"- **{row.time} {row.work}**"
+    if row.title:
+        head += f" ({row.title})"
     if row.stuck:
         fields = (("stuck", row.stuck), ("task", row.task), ("solved", row.solved))
-        parts = [f"- {row.time} {row.work}", *(f"[{a(role)}:: {value}]" for role, value in fields if value)]
+        body = [f"[{a(role)}:: {value}]" for role, value in fields if value]
     else:
-        parts = [f"- {row.time} {row.work}", f"[{a('check')}:: {row.key}]" if row.is_check else row.key]
-        parts += [f"[{a('tries')}:: {row.tries}]", f"[{a('result')}:: {row.result}]"]
+        body = [f"[{a('check')}:: {row.key}]" if row.is_check else row.key]
+        body += [f"[{a('tries')}:: {row.tries}]", f"[{a('result')}:: {row.result}]"]
+    body.append(f"[{a('run')}:: {row.run}]")
+    body += row.other
+    lines = [f"{head} · {' '.join(body)}"]
+    if row.detail:
+        lines.append(f"  - **{a('detail')}:** {row.detail}")
+    j_parts: list[str] = []
     if row.weakness:
-        parts.append(f"[{a('weakness')}:: {row.weakness}]")
+        j_parts.append(f"[{a('weakness')}:: {row.weakness}]")
     if row.remedy:
-        parts.append(f"[{a('remedy')}:: {row.remedy}]")
-    parts.append(f"[{a('run')}:: {row.run}]")
-    parts += row.other
-    text = " ".join(parts)
+        j_parts.append(f"[{a('remedy')}:: {row.remedy}]")
     said = [f"{a(label)}: {value}" for label, value in (("hypothesis", row.hypothesis), ("suggestion", row.suggestion)) if value]
     if said:
-        text += " " + " / ".join(said)
+        j_parts.append(" / ".join(said))
     if row.confirmed:
-        text += f" [{a('confirmed')}:: {CONFIRMED}]"
-    return text
+        j_parts.append(f"[{a('confirmed')}:: {CONFIRMED}]")
+    if j_parts:
+        lines.append(f"  - **{a('judgment')}:** {' '.join(j_parts)}")
+    return "\n".join(lines)
 
 
 def parse(text: str, names: Names) -> list[Row]:
-    r"""Read every row of a monthly file, each with the day heading it is under.
+    r"""Read every row of a monthly file, each with the day heading it is under and any indented sub-bullets.
 
     Args:
         text: The whole file.
@@ -329,12 +447,24 @@ def parse(text: str, names: Names) -> list[Row]:
         >>> parse("## 2026-11-20\n- 09:31 W-012 AC-2 [시도:: 3] [결과:: 통과] [실행:: a1b2]\n", load("ko"))[0].date
         '2026-11-20'
     """
-    rows, date = [], ""
-    for i, line in enumerate(text.split("\n")):
-        if day := DAY.match(line):
+    rows: list[Row] = []
+    date = ""
+    lines = text.split("\n")
+    i = 0
+    while i < len(lines):
+        if day := DAY.match(lines[i]):
             date = day.group(1)
-        elif row := parse_row(line, date, names, i):
-            rows.append(row)
+            i += 1
+            continue
+        if ROW.match(lines[i]):
+            j = i + 1
+            while j < len(lines) and SUB.match(lines[j]):
+                j += 1
+            if row := parse_row("\n".join(lines[i:j]), date, names, i):
+                rows.append(row)
+            i = j
+            continue
+        i += 1
     return rows
 
 
@@ -454,6 +584,10 @@ def record(project: Project, work_id: str) -> list[Row]:
         raise ValueError(msg("The run log has no loop or review for {work_id}", work_id=work_id))
     over = standing(project, work_id) in ("clean", "limit")
     rows = (rows_from_run(lines, project.enums) if lines else []) + rows_from_review(reviewed, work_id, over, project.enums)
+    title = _work_title(project, work_id)
+    for row in rows:
+        if not row.title:
+            row.title = title
     have = {(r.run, r.key) for _, r in all_rows(project)}
     added = [r for r in rows if (r.run, r.key) not in have]
     for row in added:
@@ -507,6 +641,7 @@ def note(project: Project, target: str, stuck: str, solved: str = "") -> Row:
         stuck=said,
         solved=_clean(solved, project.names),
         task=task,
+        title=_work_title(project, work),
     )
     _append(project, row)
     return row
@@ -534,7 +669,8 @@ def _find(project: Project, run: str, key: str) -> tuple[Path, Row]:
 
 def _save(project: Project, path: Path, row: Row) -> None:
     lines = read(path).split("\n")
-    lines[row.line] = render_row(row, project.names)
+    end = row.end_line if row.end_line > row.line else row.line + 1
+    lines[row.line : end] = render_row(row, project.names).split("\n")
     write(path, "\n".join(lines))
     _rewrite_summary(project, path)
 

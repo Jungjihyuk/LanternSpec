@@ -109,7 +109,10 @@ def cmd_retro(a: argparse.Namespace) -> int:
         )
         todo = [row for _, row in retro.all_rows(project) if row.work == a.args[0].upper() and not row.judged]
         for row in todo:
-            print(f"  · {row.run} {row.key} — {msg('{tries} tries', tries=row.tries)}, {row.result}")
+            summary = f"{msg('{tries} tries', tries=row.tries)}, {row.result}"
+            if row.detail:
+                summary += f" — {row.detail}"
+            print(f"  · {row.run} {row.key} — {summary}")
         if todo:
             e = project.enums
             print(msg('Judge each: lantern retro judge <run> <key> --weakness W --remedy R --hypothesis "…"'))

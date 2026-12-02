@@ -97,8 +97,10 @@ retro_attrs:                # AI 회고 줄의 칸 이름: - 09:31 W-012 AC-2 [�
   stuck: {ko: "막힘", en: "stuck"}  # AC 자리에 오는 칸: 구현하다 AI가 막힌 것 — [막힘:: 무엇에 막혔나] (lantern retro note)
   solved: {ko: "해결", en: "solved"}  # 막힌 것을 어떻게 풀었나
   task: {ko: "할 일", en: "task"}  # 막힌 할 일 — [할 일:: W-012-T03]
-  hypothesis: {ko: "가설", en: "hypothesis"}  # 줄 끝의 "가설: …" (칸 괄호 없이)
-  suggestion: {ko: "제안", en: "suggestion"}  # 줄 끝의 "제안: …"
+  hypothesis: {ko: "가설", en: "hypothesis"}  # 판단 줄의 "가설: …" (칸 괄호 없이)
+  suggestion: {ko: "제안", en: "suggestion"}  # 판단 줄의 "제안: …"
+  detail: {ko: "내용", en: "detail"}  # 하위 줄의 "내용: …" (실패 · 지적 사실 요약)
+  judgment: {ko: "판단", en: "judgment"}  # 하위 줄의 "판단: …" (약점 · 보완 · 가설 · 제안 · 확인)
 
 markers:                    # 문서 안에서 lantern이 알아보는 표시
   unknown: {ko: "❓ 확인 필요", en: "❓ Needs answer"}  # 모르는 것 — 이 줄이 있는 할 일은 시작하지 않는다

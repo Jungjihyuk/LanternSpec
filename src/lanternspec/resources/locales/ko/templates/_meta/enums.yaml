@@ -222,7 +222,7 @@ retro_check:
   values:
     전체 테스트: {icon: 🧪, role: suite}
     통과 무효: {icon: 🚫, role: invalid}
-    검토: {icon: 🔎, role: review}
+    구현 검토: {icon: 🔎, role: review}
 
 retro_weakness:
   label: AI 회고의 약점 (첫 시도가 왜 막혔나)

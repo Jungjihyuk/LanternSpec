@@ -317,10 +317,10 @@ def test_a_review_that_found_issues_leaves_a_retro_row_once_it_is_over(repo, wor
     assert _retro_rows(repo) == []  # still open: another round may follow
     _say(repo, CLEAN)
     (row,) = _retro_rows(repo)
-    assert (row.is_check, row.key, row.tries, row.result, row.work) == (True, "검토", 2, "통과", "W-001")
-    assert "[검증:: 검토] [시도:: 2] [결과:: 통과]" in (docs(repo) / "4. 운영 기록" / "AI 회고" / f"{today()[:7]}.md").read_text(
-        encoding="utf-8"
-    )
+    assert (row.is_check, row.key, row.tries, row.result, row.work) == (True, "구현 검토", 2, "통과", "W-001")
+    assert "R2 — tests/test_login.py:3 — 기대값이 없다" in row.detail and "외 1건" in row.detail
+    text = (docs(repo) / "4. 운영 기록" / "AI 회고" / f"{today()[:7]}.md").read_text(encoding="utf-8")
+    assert "[검증:: 구현 검토] [시도:: 2] [결과:: 통과]" in text and "  - **내용:** " in text
 
 
 def test_a_review_left_with_issues_is_a_stopped_row_and_a_clean_first_round_leaves_none(repo, work):
@@ -328,7 +328,8 @@ def test_a_review_left_with_issues_is_a_stopped_row_and_a_clean_first_round_leav
     _say(repo, ISSUES)
     _say(repo, ISSUES)
     (row,) = _retro_rows(repo)
-    assert (row.key, row.tries, row.result) == ("검토", 2, "중단")
+    assert (row.key, row.tries, row.result) == ("구현 검토", 2, "중단")
+    assert "기대값이 없다" in row.detail
 
 
 def test_a_review_that_found_nothing_leaves_no_row(repo, work):
