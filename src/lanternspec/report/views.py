@@ -163,6 +163,7 @@ def _kanban_board(project: Project) -> str:
         "next_build": msg("wrap-up · /l-finish"),
         "done_hint": msg("last 2 weeks · time worked"),
         "older": msg("{{n}} works from before ▸"),
+        "works": msg("{{n}} works"),
         "unknown": msg("{{n}} need an answer"),
         "design_wait": msg("design awaiting approval"),
         "person": msg("{{n}} waiting for a person"),

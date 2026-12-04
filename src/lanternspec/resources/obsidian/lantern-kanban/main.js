@@ -6,6 +6,7 @@ const { MarkdownRenderChild, Modal, Plugin } = require("obsidian");
 const BEFORE = ["plan", "design", "tasks"]; // the stages shown under "not started"
 const COLUMNS = [...BEFORE, "build", "done"];
 const MS_PER_DAY = 86400000;
+const DONE_ROWS = 8; // finished works shown open at first; days past it fold into one summary line each
 
 function make(parent, className, text) {
   const el = document.createElement("div");
@@ -126,6 +127,7 @@ class Board extends MarkdownRenderChild {
     this.app = app;
     this.showOlder = false;
     this.showHold = false;
+    this.dayOpen = new Map(); // day → open or shut, as a person clicked it (overrides the row budget)
   }
 
   onload() {
@@ -172,23 +174,43 @@ class Board extends MarkdownRenderChild {
     for (const [kind, text] of flags(work, labels)) make(card, `lk-flag lk-flag-${kind}`, text);
   }
 
+  // Finished works, one group per day. Whole days stay open while they fit in DONE_ROWS (the newest always);
+  // every later day folds into one line — date · count · time worked — that opens on a click.
   doneList(parent, works) {
     const { labels } = this.data;
     const list = make(parent, "lk-done");
     const longest = Math.max(1, ...works.map((w) => w.worked));
-    let day = "";
+    const days = [];
     for (const work of works) {
-      if (work.finished !== day) {
-        day = work.finished;
-        make(list, "lk-day", day ? dateLabel(day, labels) : "");
+      if (!days.length || days[days.length - 1].day !== work.finished) days.push({ day: work.finished, works: [] });
+      days[days.length - 1].works.push(work);
+    }
+    let rows = 0;
+    let fits = true;
+    for (const { day, works: dayWorks } of days) {
+      fits = fits && (rows === 0 || rows + dayWorks.length <= DONE_ROWS);
+      rows += dayWorks.length;
+      const open = this.dayOpen.get(day) ?? fits;
+      const head = make(list, open ? "lk-day" : "lk-day lk-day-shut", day ? dateLabel(day, labels) : "");
+      if (!open) {
+        const worked = dayWorks.reduce((sum, w) => sum + (w.worked || 0), 0);
+        const summary = [fill(labels.works, { n: dayWorks.length }), worked && duration(worked, labels)].filter(Boolean).join(" · ");
+        make(head, "lk-day-sum", `· ${summary} ▸`);
       }
-      const row = make(list, "lk-row");
-      row.addEventListener("click", () => this.open(work));
-      make(row, "lk-id", work.id);
-      make(row, "lk-row-title", work.name).title = work.name;
-      const time = make(row, "lk-time", work.under_minute ? labels.under_minute : work.worked ? duration(work.worked, labels) : "");
-      // time worked, as a short bar against the longest in the list
-      if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / longest) * 48)}px`;
+      head.addEventListener("click", () => {
+        this.dayOpen.set(day, !open);
+        this.draw();
+      });
+      if (!open) continue;
+      for (const work of dayWorks) {
+        const row = make(list, "lk-row");
+        row.addEventListener("click", () => this.open(work));
+        make(row, "lk-id", work.id);
+        make(row, "lk-row-title", work.name).title = work.name;
+        const time = make(row, "lk-time", work.under_minute ? labels.under_minute : work.worked ? duration(work.worked, labels) : "");
+        // time worked, as a short bar against the longest in the list
+        if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / longest) * 48)}px`;
+      }
     }
   }
 
