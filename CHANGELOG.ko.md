@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.6.0] - 2026-12-06
+
 **옮기는 법:** docs를 커밋해 둔 뒤 `lantern upgrade --apply` — 아이디어 카드가 상태 폴더로 옮겨지고(커밋 하나), `작업됨`이 `작업 중`으로 바뀌며, 작업이 이미 끝난 아이디어는 `완료`가 된다. 외부에서 `1. 아이디어/IDEA-…` 경로로 건 링크는 docs 밖이라 고쳐지지 않는다.
 
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade --apply` (아이디어 카드를 상태 폴더로 옮기고, Obsidian 칸반 플러그인과 `/l-idea` · `/l-build` 스킬을 갱신한다)
@@ -415,7 +417,8 @@
   Rust · Go)와 규모로 코드 컨벤션을 기준표대로 골라 `AGENTS.md`와 `개발 원칙.md`에 넣는다 (`principles`, `lint`)
 - **작업 방식 · 평가** — 하네스 · 루프 · 그래프 추천(`harness suggest`), 실행 기록으로 스킬 · 모델 · 설정 비교(`eval`)
 
-[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.5.2...HEAD
+[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.0...HEAD
+[0.6.0]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.5.2...v0.6.0
 [0.5.2]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.5.1...v0.5.2
 [0.5.1]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.5.0...v0.5.1
 [0.5.0]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.4.0...v0.5.0
