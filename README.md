@@ -126,7 +126,7 @@ Documents are stored in one folder per work item, and the MOC (document map) col
 docs/
 ├─ Docs MOC.md           document map + view by stage (lantern map rewrites the marked part)
 ├─ 0. Templates/          templates you refine over time · _meta/enums.yaml (the single source of status and kind names)
-├─ 1. Ideas/              ideas
+├─ 1. Ideas/              new · reviewing ideas (the rest in status folders: In Progress/ · Done/ …)
 ├─ 2. Work/W-001 …/       plan · design · tasks · log — the only place edited while working
 │   └─ Archive/           archive
 ├─ 3. Current State/     what the system looks like now — updated only when work is done, after approval

@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+**How to move:** commit your docs, then run `lantern upgrade --apply` — idea cards move into status folders (one commit), `In Work` is renamed `In Progress`, and ideas whose works already finished become `Done`. Links to `1. Ideas/IDEA-…` paths from outside docs are not rewritten.
+
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade --apply` in each project (moves idea cards into status folders and refreshes the Obsidian kanban plugin and the `/l-idea` · `/l-build` skills)
+
+### Added
+- **Idea status `Done`** — when `lantern work archive` archives a work and every work the idea became is done, the idea becomes `Done` by itself. An idea split over several works is done when the last of them is
+- **Idea counts per status in the MOC** — the ideas section of the docs MOC starts with one line of counts per status, and its table is split by status
+
+### Changed
+- **Idea cards live in status folders** — new and reviewing cards sit right under `1. Ideas/`; the rest move by themselves into a subfolder named after their status (`In Progress/` · `Done/` · `On Hold/` · `Blocked/` · `Dropped/`), with links to the card rewritten. Renaming a status with `lantern enums rename` renames its folder too
+- **`In Work` → `In Progress`** — the status of an idea that became a work in planning is renamed (Korean `작업됨` → `작업 중`)
+- **A shorter done column in the kanban** — the done column shows whole days open while they fit in eight rows (the newest day always), and folds earlier days into one line of date · count · time worked that opens on a click
+
 ## [0.5.2] - 2026-12-02
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill and the AI retro template)
