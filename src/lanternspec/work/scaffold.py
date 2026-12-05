@@ -26,6 +26,7 @@ from ..core.names import WORK_DOCS
 from ..core.new_id import next_id
 from ..core.profile import DOC_FOLDERS, OPTIONAL_DOC_KEYS, DocSpec, client_label, data_variant, doc_place, enabled_docs
 from ..core.project import Project, nfc, read, safe_name, today, wikilink, write
+from .ideas import idea_folder
 
 # --------------------------------------------------------------------------- templates
 
@@ -726,7 +727,7 @@ def new_idea(
     kind = kind or project.enums.values("idea_kind")[0]
     status = status or project.enums.value("idea_status", "new")
     idea_id = next_id(project, "idea")
-    dest = project.folder("ideas") / f"{idea_id} {safe_name(name)}.md"
+    dest = idea_folder(project, status) / f"{idea_id} {safe_name(name)}.md"
     quoted = "\n".join(f"> {line}" if line.strip() else ">" for line in (raw or name).strip().split("\n"))
     create_from_template(
         project,

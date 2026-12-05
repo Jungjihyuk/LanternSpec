@@ -163,3 +163,42 @@ def test_a_renamed_template_copy_follows_and_is_refreshed_when_nobody_edited_it(
     assert "template: 작업 나누기 기준" in copy and "template_version: 1.1.2" in copy
     _, out = repo("template", "list")
     assert "작업 나누기 기준  v1.1.2  (기본 양식)" in out and "작업 단위 기록" not in out
+
+
+def test_upgrade_moves_older_idea_cards_into_the_folders_of_their_status(repo):
+    from lanternspec.core import frontmatter
+    from lanternspec.core.project import Project
+
+    init_project(repo)
+    project = Project.load(repo.root)
+    text = project.enums_file.read_text(encoding="utf-8")
+    older = text.replace(
+        "    작업 중: {icon: 📦, role: worked, was: [작업됨]}\n    완료: {icon: 🎉, role: done}\n", "    작업됨: {icon: 📦, role: worked}\n"
+    )
+    assert older != text
+    project.enums_file.write_text(older, encoding="utf-8")  # before ideas had a done status
+    d = docs(repo)
+    ideas = d / "1. 아이디어"
+    for name in ("결제", "알림", "다크 모드"):
+        repo("scaffold", "idea", name)
+    repo("scaffold", "work", "결제", "--idea", "IDEA-001")
+    repo("work", "archive", "W-001")
+    for card, fields in (
+        ("IDEA-001 결제.md", {"status": "작업됨", "links": ["[[2. 작업/보관/W-001 결제/기획|W-001]]"]}),
+        ("IDEA-002 알림.md", {"status": "보류"}),
+    ):
+        path = ideas / card
+        path.write_text(frontmatter.set_fields(path.read_text(encoding="utf-8"), fields), encoding="utf-8")
+    repo.git("add", "-A")
+    repo.git("commit", "-q", "-m", "docs: ideas before status folders")
+
+    _, out = repo("upgrade")
+    assert "1. 아이디어/IDEA-002 알림.md → 1. 아이디어/보류/IDEA-002 알림.md" in out
+    assert "→ 1. 아이디어/작업 중/IDEA-001 결제.md" in out  # straight to the folder of the status's new name
+    repo("upgrade", "--apply")
+    card = ideas / "완료/IDEA-001 결제.md"  # its work had finished already
+    assert card.exists() and frontmatter.parse(card.read_text(encoding="utf-8")).meta["status"] == "완료"
+    assert (ideas / "보류/IDEA-002 알림.md").exists() and (ideas / "IDEA-003 다크 모드.md").exists()
+    assert not (ideas / "작업 중").exists()
+    plan = (d / "2. 작업/보관/W-001 결제/기획.md").read_text(encoding="utf-8")
+    assert "[[1. 아이디어/완료/IDEA-001 결제]]" in plan

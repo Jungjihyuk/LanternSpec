@@ -60,7 +60,7 @@
 "Idea {idea_id} not found": {ko: "아이디어 {idea_id}를 찾지 못했습니다"}
 "'{status}' is not an idea status (available: {items})": {ko: "상태 '{status}'는 아이디어 상태가 아닙니다 (가능: {items})"}
 "Dropping needs a one-line reason (--reason)": {ko: "버림에는 이유 한 줄이 필요합니다 (--reason)"}
-"In-work needs a work ID (--work W-012)": {ko: "작업됨에는 작업 ID가 필요합니다 (--work W-012)"}
+"In-work needs a work ID (--work W-012)": {ko: "작업 중에는 작업 ID가 필요합니다 (--work W-012)"}
 "Work {work} not found": {ko: "작업 {work}를 찾지 못했습니다"}
 
 # work/pack.py
@@ -505,7 +505,7 @@
 "| Work | Stage | 📋 Plan | 📐 Design | ✅ Tasks | 🔨 Log |": {ko: "| 작업 | 단계 | 📋 기획 | 📐 설계 | ✅ 할 일 | 🔨 기록 |"}
 "## 🗄 Archived works": {ko: "## 🗄 보관된 작업"}
 "## 💡 Ideas": {ko: "## 💡 아이디어"}
-"| Idea | Kind | Status |": {ko: "| 아이디어 | 유형 | 상태 |"}
+"| Idea | Kind |": {ko: "| 아이디어 | 유형 |"}
 "## 📝 Decisions": {ko: "## 📝 결정 기록"}
 "Status report": {ko: "현황 보고"}
 "## Shortcuts": {ko: "## 바로 가기"}
@@ -1615,7 +1615,7 @@
 "{reason} (look again when: {revisit})": {ko: "{reason} (다시 볼 조건: {revisit})"}
 "status: for a blocked idea, what would reopen it": {ko: "status: 막힌 아이디어를 다시 볼 조건"}
 "A blocked idea needs why (blocked_reason) and what would reopen it (revisit_when)": {ko: "막힌 아이디어에는 이유(blocked_reason)와 다시 볼 조건(revisit_when)이 필요합니다"}
-"| Idea | Why | Look again when |": {ko: "| 아이디어 | 왜 막혔나 | 다시 볼 조건 |"}
+"| Idea | Kind | Why | Look again when |": {ko: "| 아이디어 | 유형 | 왜 막혔나 | 다시 볼 조건 |"}
 "{id} is not blocked — lantern idea status {id} \"<blocked>\" --reason … --revisit … first": {ko: "{id}는 막힌 아이디어가 아닙니다 — 먼저 lantern idea status {id} \"<막힘>\" --reason … --revisit …"}
 "- {today} waits for {competency} debt → {wikilink}": {ko: "- {today} {competency} 부채를 기다림 → {wikilink}"}
 "✔ enums.yaml {enum}: {label}": {ko: "✔ enums.yaml {enum}: {label} 더함"}
@@ -1847,3 +1847,6 @@
 "These new files are not added to git yet, so they are not in the diff. Read them yourself:": {ko: "아래 새 파일은 아직 git에 더하지 않아 변경에 없습니다. 직접 읽어 주세요:"}
 "An item you could not check is an {issue} too: write what you could not check where the file and line would go. It goes to the person.": {ko: "확인하지 못한 항목도 {issue}이다: 파일과 줄이 들어갈 자리에 무엇을 확인하지 못했는지 적는다. 그 항목은 사람에게 간다."}
 "pack made: waiting for the reviewer's answer (if it is not recorded, call the reviewer once more, then hand it to the person)": {ko: "꾸러미를 만들었고 검토자의 답을 기다리는 중 (기록되지 않았으면 검토자를 한 번 더 부르고, 그래도 안 되면 사람에게 넘기세요)"}
+"{icon} {id} → {status} (every work it became is done)": {ko: "{icon} {id} → {status} (이 아이디어로 만든 작업이 모두 끝남)"}
+"⚠ Couldn't mark the idea done: {problem}": {ko: "⚠ 아이디어를 완료로 바꾸지 못했습니다: {problem}"}
+"✔ Moved {count} idea cards to the folder of their status": {ko: "✔ 아이디어 카드 {count}개를 상태 폴더로 옮겼습니다"}

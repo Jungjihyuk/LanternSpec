@@ -43,7 +43,7 @@ When the conversation shows **a thought worth bringing back later**, ask in one 
 5. **Report in one line:** `💡 IDEA-014 Sign in with Google (Feature) recorded` (one line per card)
 
 ## The skills change the status
-<<idea_status.new.label>> (`/l-idea`) → <<idea_status.reviewing.label>> · <<idea_status.worked.label>> (`/l-plan`) / <<idea_status.on_hold.label>> · <<idea_status.dropped.label>> (the person). When the person says <<idea_status.on_hold>> or <<idea_status.dropped>>:
+<<idea_status.new.label>> (`/l-idea`) → <<idea_status.reviewing.label>> · <<idea_status.worked.label>> (`/l-plan`) → <<idea_status.done.label>> (automatic when a work is archived and every work the idea became is done) / <<idea_status.on_hold.label>> · <<idea_status.dropped.label>> (the person). A card moves into `<<folder.ideas>>/<status>/` by itself when its status changes (<<idea_status.new>> and <<idea_status.reviewing>> stay right under `<<folder.ideas>>/`); never move it by hand. When the person says <<idea_status.on_hold>> or <<idea_status.dropped>>:
 ```bash
 lantern idea status IDEA-014 "<<idea_status.on_hold>>"
 lantern idea status IDEA-014 "<<idea_status.dropped>>" --reason "<one-line reason <<marker.required>>>"

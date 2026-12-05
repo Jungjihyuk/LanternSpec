@@ -26,7 +26,7 @@ from .messages import msg
 
 # Roles the code relies on. A project's enums.yaml must give each of them to some value of its list.
 REQUIRED_ROLES: dict[str, list[str]] = {
-    "idea_status": ["new", "reviewing", "worked", "on_hold", "blocked", "dropped"],
+    "idea_status": ["new", "reviewing", "worked", "done", "on_hold", "blocked", "dropped"],
     "work_status": ["plan", "design", "tasks", "build", "done", "on_hold"],
     "adr_status": ["proposed", "accepted", "superseded"],
     "debt_kind": ["understanding", "competency", "tech"],

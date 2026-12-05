@@ -9,7 +9,7 @@
 #   그 "고를 수 있는 값"의 목록이 이 파일에 있다. 목록마다 아래와 같은 이름이 붙어 있다.
 #
 #     문서 종류      doc_type            모든 문서의 type 칸 (idea · plan · debt …)
-#     상태          idea_status         아이디어가 어디까지 왔나 (새 아이디어 → 검토 중 → 작업됨 …)
+#     상태          idea_status         아이디어가 어디까지 왔나 (새 아이디어 → 검토 중 → 작업 중 → 완료 …)
 #                   work_status         작업이 어느 단계인가 (기획 → 설계 → 할 일 → 구현 → 완료)
 #                   adr_status          결정 기록이 제안인가 채택인가
 #                   component_status    구성 카드가 지켜보는 중인가 · 유지인가 · 뺐나
@@ -102,7 +102,8 @@ idea_status:
   values:
     새 아이디어: {icon: 💭, role: new}
     검토 중: {icon: 🔍, role: reviewing}
-    작업됨: {icon: 📦, role: worked}
+    작업 중: {icon: 📦, role: worked, was: [작업됨]}
+    완료: {icon: 🎉, role: done}
     보류: {icon: 🗄, role: on_hold}
     막힘: {icon: 🚧, role: blocked}
     버림: {icon: ❌, role: dropped}

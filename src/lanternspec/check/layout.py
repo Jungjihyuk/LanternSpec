@@ -25,6 +25,7 @@ from pathlib import Path
 from ..core import frontmatter, state
 from ..core.links import Resolver, iter_links
 from ..core.messages import msg
+from ..core.meta import previous_names
 from ..core.new_id import KINDS
 from ..core.profile import DOC_FOLDERS, doc_place
 from ..core.project import Project, git, git_out, move_path, nfc, read, write
@@ -108,10 +109,19 @@ def fixed_places(project: Project) -> dict[str, tuple[str, str | None]]:
     return out
 
 
-def _kind_folder(project: Project, doc_id: str) -> Path | None:
-    """The folder a numbered document (ADR-004 · IDEA-012 · D-007 · MTG-003) belongs in; None for other ids."""
+def _kind_folder(project: Project, doc_id: str, status: str, renamed: dict[str, str]) -> Path | None:
+    """The folder a numbered document (ADR-004 · IDEA-012 · D-007 · MTG-003) belongs in; None for other ids.
+
+    An idea card goes to the folder of its status; a status upgrade --apply is about to rename goes
+    straight to the folder of its new name, so the card moves once.
+    """
     for kind, spec in KINDS.items():
         if kind != "work" and re.fullmatch(rf"{spec['prefix']}-\d+", doc_id):
+            if kind == "idea":
+                from ..work.ideas import idea_folder
+
+                folder = idea_folder(project, status)
+                return folder.parent / renamed[status] if status in renamed and folder != project.folder("ideas") else folder
             return project.folder(str(spec["folder"]))
     return None
 
@@ -148,6 +158,7 @@ def plan(project: Project) -> LayoutPlan:
     if not project.docs.exists():
         return result
     places = fixed_places(project)
+    renamed = {old: new for enum, old, new in previous_names(project) if enum == "idea_status"}
     seen: dict[str, Path] = {}
     docs = _documents(project)
     for path in docs:
@@ -170,7 +181,7 @@ def plan(project: Project) -> LayoutPlan:
             old_template = frontmatter.as_str(meta.get("template"))
             if template and old_template and old_template != template:
                 result.templates.append((path, old_template, template))
-        elif (folder := _kind_folder(project, doc_id)) is not None:
+        elif (folder := _kind_folder(project, doc_id, frontmatter.as_str(meta.get("status")), renamed)) is not None:
             dest = folder / path.name
         else:
             continue
@@ -333,14 +344,7 @@ def apply(project: Project, result: LayoutPlan) -> list[str]:
     _rename_template_records(project, result, edits)
     for path, text in edits.items():
         write(path, text)
-    old_dirs = set()
-    for src, dest in result.moves:
-        move_path(project, src, dest)
-        old_dirs.add(src.parent)
-    for d in sorted(old_dirs, key=lambda p: len(p.parts), reverse=True):  # leave no empty old folders behind
-        while d != project.docs and d.exists() and not any(d.iterdir()):
-            d.rmdir()
-            d = d.parent
+    _move(project, result.moves)
     out = [msg("✔ Moved {count} documents · rewrote {links} links", count=len(result.moves), links=len(result.links))]
     if in_git:
         git(["add", "-A", "--", str(project.docs)], cwd)
@@ -348,6 +352,45 @@ def apply(project: Project, result: LayoutPlan) -> list[str]:
         if r.returncode == 0:
             out.append(msg("   one commit {sha} — git revert {sha} undoes it", sha=git_out(["rev-parse", "--short", "HEAD"], cwd)))
     return out
+
+
+def _move(project: Project, moves: list[tuple[Path, Path]]) -> None:
+    """Move the documents, leaving no empty old folders behind."""
+    old_dirs = set()
+    for src, dest in moves:
+        move_path(project, src, dest)
+        old_dirs.add(src.parent)
+    for d in sorted(old_dirs, key=lambda p: len(p.parts), reverse=True):
+        while d != project.docs and d.exists() and not any(d.iterdir()):
+            d.rmdir()
+            d = d.parent
+
+
+def move_docs(project: Project, moves: list[tuple[Path, Path]]) -> int:
+    """Move documents now and rewrite the links that pointed at them — no git checks and no commit.
+
+    For lantern's own moves while people work (an idea card following its status); a layout
+    change of the whole project goes through plan() and apply() instead.
+
+    Args:
+        project: The project.
+        moves: (where a document is, where it goes) pairs.
+
+    Returns:
+        How many links were rewritten.
+
+    Example:
+        >>> move_docs(project, [(card, card.parent / "보류" / card.name)])  # doctest: +SKIP
+        2
+    """
+    links = _link_changes(project, _documents(project), dict(moves))
+    edits: dict[Path, str] = {}
+    for path, old, new in links:
+        edits[path] = edits.get(path, read(path)).replace(old, new)
+    for path, text in edits.items():
+        write(path, text)
+    _move(project, moves)
+    return len(links)
 
 
 def _rename_template_records(project: Project, result: LayoutPlan, edits: dict[Path, str]) -> None:

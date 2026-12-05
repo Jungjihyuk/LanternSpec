@@ -43,7 +43,7 @@ argument-hint: "<생각 한 줄> | 방금 대화에서 나온 아이디어들"
 5. **한 줄로 알린다:** `💡 IDEA-014 카카오 로그인 (기능) 기록함` (여러 장이면 한 줄씩)
 
 ## 상태는 스킬이 바꾼다
-<<idea_status.new.label>>(`/l-idea`) → <<idea_status.reviewing.label>> · <<idea_status.worked.label>>(`/l-plan`) / <<idea_status.on_hold.label>> · <<idea_status.dropped.label>>(사람). 사람이 <<idea_status.on_hold>> · <<idea_status.dropped>>을 말하면:
+<<idea_status.new.label>>(`/l-idea`) → <<idea_status.reviewing.label>> · <<idea_status.worked.label>>(`/l-plan`) → <<idea_status.done.label>>(작업을 보관할 때 자동, 이 아이디어로 만든 작업이 모두 끝났을 때) / <<idea_status.on_hold.label>> · <<idea_status.dropped.label>>(사람). 카드는 상태가 바뀔 때 `<<folder.ideas>>/<상태>/` 폴더로 저절로 옮겨진다 (<<idea_status.new>> · <<idea_status.reviewing>>은 `<<folder.ideas>>/` 바로 아래). 손으로 옮기지 않는다. 사람이 <<idea_status.on_hold>> · <<idea_status.dropped>>을 말하면:
 ```bash
 lantern idea status IDEA-014 "<<idea_status.on_hold>>"
 lantern idea status IDEA-014 "<<idea_status.dropped>>" --reason "<이유 한 줄 <<marker.required>>>"

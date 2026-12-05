@@ -9,7 +9,7 @@
 #   Those lists of values live in this file. Each list has a name:
 #
 #     Document type  doc_type            the type field of every document (idea · plan · debt …)
-#     Status         idea_status         how far an idea has come (New → Reviewing → In Work …)
+#     Status         idea_status         how far an idea has come (New → Reviewing → In Progress → Done …)
 #                    work_status         which stage a work is in (Plan → Design → Tasks → Build → Done)
 #                    adr_status          whether a decision is proposed or accepted
 #                    component_status    whether a component card is being watched, kept or dropped
@@ -102,7 +102,8 @@ idea_status:
   values:
     New: {icon: 💭, role: new}
     Reviewing: {icon: 🔍, role: reviewing}
-    In Work: {icon: 📦, role: worked}
+    In Progress: {icon: 📦, role: worked, was: [In Work]}
+    Done: {icon: 🎉, role: done}
     On Hold: {icon: 🗄, role: on_hold}
     Blocked: {icon: 🚧, role: blocked}
     Dropped: {icon: ❌, role: dropped}

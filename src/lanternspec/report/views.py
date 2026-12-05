@@ -523,7 +523,7 @@ def trace(project: Project) -> str:
             m = re.search(r"(IDEA-\d{3,})", str(link))
             if m:
                 work_by_idea.setdefault(m.group(1), []).append(w)
-    ideas = sorted(ideas_folder.glob("*.md")) if ideas_folder.exists() else []
+    ideas = sorted(ideas_folder.rglob("*.md"), key=lambda p: p.name) if ideas_folder.exists() else []
     for idea in ideas:
         iid = nfc(idea.stem).split(" ")[0]
         meta = _meta(idea)

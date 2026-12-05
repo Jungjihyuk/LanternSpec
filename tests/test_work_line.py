@@ -83,7 +83,7 @@ def test_idea_capture_dedupe_and_status_flow(repo):
     assert "버린 이유: 카카오 심사가 오래 걸림" in out
     code, _ = repo("idea", "status", "IDEA-001", "아무거나", ok=False)
     assert code == 1
-    idea = next((docs(repo) / "1. 아이디어").glob("IDEA-001*"))
+    idea = next((docs(repo) / "1. 아이디어").rglob("IDEA-001*"))
     text = idea.read_text(encoding="utf-8")
     assert "> 로그인할 때 카톡으로도 되면 좋겠다" in text
     assert "❌ 버림 — 카카오 심사가 오래 걸림" in text
@@ -102,10 +102,10 @@ def test_an_idea_uses_the_template_of_its_kind_when_there_is_one(repo):
     }
     for number, (kind, cell) in enumerate(own.items(), start=1):
         repo("scaffold", "idea", f"{kind} 하나", "--kind", kind)
-        card = next((docs(repo) / "1. 아이디어").glob(f"IDEA-{number:03d}*"))
+        card = next((docs(repo) / "1. 아이디어").rglob(f"IDEA-{number:03d}*"))
         assert meta(card)["template"] == f"아이디어 - {kind}" and cell in card.read_text(encoding="utf-8")
     repo("scaffold", "idea", "나중에 볼 것", "--kind", "메모")  # a kind added later has no template of its own
-    plain = next((docs(repo) / "1. 아이디어").glob("IDEA-006*"))
+    plain = next((docs(repo) / "1. 아이디어").rglob("IDEA-006*"))
     assert meta(plain)["template"] == "아이디어" and "## 왜 좋은가" in plain.read_text(encoding="utf-8")
     repo("check")  # a fresh card from any template is a valid idea, only waiting to be filled
 
@@ -113,7 +113,7 @@ def test_an_idea_uses_the_template_of_its_kind_when_there_is_one(repo):
 def test_auto_capture_is_marked(repo):
     init_project(repo)
     repo("scaffold", "idea", "다크 모드", "--auto")
-    idea = next((docs(repo) / "1. 아이디어").glob("IDEA-001*"))
+    idea = next((docs(repo) / "1. 아이디어").rglob("IDEA-001*"))
     assert "🤖 자동 기록" in idea.read_text(encoding="utf-8")
     assert meta(idea)["auto"] is True
 
@@ -125,11 +125,11 @@ def test_full_work_line(repo):
     repo("scaffold", "idea", "카카오 로그인", "--raw", "카톡 로그인")
     repo("idea", "status", "IDEA-001", "검토 중")
     repo("scaffold", "work", "카카오 로그인", "--idea", "IDEA-001", "--ui")
-    repo("idea", "status", "IDEA-001", "작업됨", "--work", "W-001")
+    repo("idea", "status", "IDEA-001", "작업 중", "--work", "W-001")
     w = work_dir(repo, "W-001")
     assert (w / "화면").is_dir()
     plan = fill_plan(repo, "W-001")
-    assert meta(plan)["links"] == ["[[1. 아이디어/IDEA-001 카카오 로그인]]"]
+    assert meta(plan)["links"] == ["[[1. 아이디어/작업 중/IDEA-001 카카오 로그인]]"]  # the card followed its status
     _, out = repo("check", "--epic", "W-001")
     assert "⚠" not in out
     # design + gate
@@ -192,8 +192,10 @@ def test_full_work_line(repo):
     repo("work", "archive", "W-001")
     archived = d / "2. 작업/보관/W-001 카카오 로그인"
     assert archived.exists() and meta(archived / "기획.md")["status"] == "완료"
-    idea = next((d / "1. 아이디어").glob("IDEA-001*")).read_text(encoding="utf-8")
-    assert "[[2. 작업/보관/W-001 카카오 로그인/기획|W-001]]" in idea
+    card = next((d / "1. 아이디어").rglob("IDEA-001*"))
+    assert card.parent.name == "완료" and meta(card)["status"] == "완료"  # its only work is done
+    idea = card.read_text(encoding="utf-8")
+    assert "[[2. 작업/보관/W-001 카카오 로그인/기획|W-001]]" in idea and "🎉 완료 (W-001)" in idea
     _, out = repo("check")
     assert "깨진 링크" not in out
     # status / map
@@ -206,10 +208,50 @@ def test_full_work_line(repo):
 
 def test_plan_without_idea_creates_the_card(repo):
     init_project(repo)
-    repo("scaffold", "idea", "바로 기획", "--status", "작업됨", "--raw", "설명")
+    repo("scaffold", "idea", "바로 기획", "--status", "작업 중", "--raw", "설명")
     repo("scaffold", "work", "바로 기획", "--idea", "IDEA-001")
-    repo("idea", "status", "IDEA-001", "작업됨", "--work", "W-001")
-    assert "W-001" in str(meta(next((docs(repo) / "1. 아이디어").glob("IDEA-001*")))["links"])
+    repo("idea", "status", "IDEA-001", "작업 중", "--work", "W-001")
+    card = next((docs(repo) / "1. 아이디어").rglob("IDEA-001*"))
+    assert card.parent.name == "작업 중"  # made straight into its status's folder
+    assert "W-001" in str(meta(card)["links"])
+
+
+def test_idea_card_follows_its_status_folder(repo):
+    init_project(repo)
+    d = docs(repo)
+    ideas = d / "1. 아이디어"
+    repo("scaffold", "idea", "다크 모드")
+    repo("scaffold", "idea", "알림")
+    note = d / "메모.md"
+    note.write_text("[[1. 아이디어/IDEA-001 다크 모드|다크]] · [[1. 아이디어/IDEA-002 알림]]\n", encoding="utf-8")
+    repo("idea", "status", "IDEA-001", "보류")
+    assert (ideas / "보류/IDEA-001 다크 모드.md").exists() and not (ideas / "IDEA-001 다크 모드.md").exists()
+    assert "[[1. 아이디어/보류/IDEA-001 다크 모드|다크]]" in note.read_text(encoding="utf-8")
+    _, out = repo("idea", "find", "다크 모드")
+    assert "IDEA-001" in out  # found in its subfolder
+    repo("idea", "status", "IDEA-001", "검토 중")  # taken up again: back in the inbox, the empty folder goes
+    assert (ideas / "IDEA-001 다크 모드.md").exists() and not (ideas / "보류").exists()
+    repo("idea", "status", "IDEA-002", "버림", "--reason", "필요 없음")
+    repo("map")
+    moc = (d / "개발문서 MOC.md").read_text(encoding="utf-8")
+    assert "🔍 검토 중 1 · ❌ 버림 1" in moc and "### ❌ 버림" in moc and "IDEA-002 알림" in moc
+
+
+def test_idea_split_over_two_works_is_done_with_the_last(repo):
+    init_project(repo)
+    d = docs(repo)
+    repo("scaffold", "idea", "결제")
+    for name in ("카드 결제", "계좌 결제"):
+        repo("scaffold", "work", name, "--idea", "IDEA-001")
+    repo("idea", "status", "IDEA-001", "작업 중", "--work", "W-001")
+    repo("idea", "status", "IDEA-001", "작업 중", "--work", "W-002")
+    repo("work", "archive", "W-001", "--now")
+    card = next((d / "1. 아이디어").rglob("IDEA-001*"))
+    assert meta(card)["status"] == "작업 중" and card.parent.name == "작업 중"
+    _, out = repo("work", "archive", "W-002", "--now")
+    assert "IDEA-001 → 완료" in out
+    card = next((d / "1. 아이디어").rglob("IDEA-001*"))
+    assert meta(card)["status"] == "완료" and card.parent.name == "완료"
 
 
 def test_report_leaves_out_views_with_nothing_to_show(repo):
@@ -310,7 +352,7 @@ def test_a_blocked_idea_says_why_and_when_to_look_again_and_can_wait_for_a_compe
     assert code != 0 and "막힌 아이디어가 아닙니다" in out
 
     repo("idea", "status", "IDEA-001", "막힘", "--reason", "표 구조를 못 읽음", "--revisit", "표를 읽는 도구가 생기면")
-    card = next((repo.root / "docs/1. 아이디어").glob("IDEA-001 *"))
+    card = next((repo.root / "docs/1. 아이디어").rglob("IDEA-001 *"))
     text = card.read_text(encoding="utf-8")
     meta = frontmatter.parse(text).meta
     assert meta["blocked_reason"] == "표 구조를 못 읽음" and meta["revisit_when"] == "표를 읽는 도구가 생기면"
@@ -331,6 +373,7 @@ def test_a_blocked_idea_says_why_and_when_to_look_again_and_can_wait_for_a_compe
     assert code != 0  # one card per idea
 
     repo("idea", "status", "IDEA-001", "검토 중")
+    card = next((repo.root / "docs/1. 아이디어").glob("IDEA-001 *"))  # back in the inbox
     text = card.read_text(encoding="utf-8")
     assert frontmatter.parse(text).meta["blocked_reason"] == "" and "다시 볼 조건: 표를 읽는 도구가 생기면" in text  # the log keeps it
     repo("map")
@@ -340,7 +383,7 @@ def test_a_blocked_idea_says_why_and_when_to_look_again_and_can_wait_for_a_compe
 def test_check_asks_for_the_reason_of_a_blocked_idea_set_by_hand(repo):
     init_project(repo)
     repo("scaffold", "idea", "손으로 막힘", "--raw", "원문")
-    card = next((repo.root / "docs/1. 아이디어").glob("IDEA-001 *"))
+    card = next((repo.root / "docs/1. 아이디어").rglob("IDEA-001 *"))
     card.write_text(frontmatter.set_fields(card.read_text(encoding="utf-8"), {"status": "막힘"}), encoding="utf-8")
     _, out = repo("check", str(card), ok=False)
     assert "다시 볼 조건(revisit_when)" in out
@@ -478,3 +521,13 @@ def test_task_start_records_who_is_on_it_and_a_second_start_only_adds_names(repo
     assert stamp in second and "[한 사람:: claude-opus-5-5, gpt-5.1-codex]" in second
     repo("task", "done", "W-001-T01", "--by", "gpt-5.1-codex")  # a name already there is not written twice
     assert "[한 사람:: claude-opus-5-5, gpt-5.1-codex]" in tasks.read_text(encoding="utf-8")
+
+
+def test_renaming_an_idea_status_renames_its_folder(repo):
+    init_project(repo)
+    ideas = docs(repo) / "1. 아이디어"
+    repo("scaffold", "idea", "다크 모드")
+    repo("idea", "status", "IDEA-001", "보류")
+    _, out = repo("enums", "rename", "idea_status", "보류", "미룸")
+    assert "아이디어 카드 1개를 상태 폴더로 옮겼습니다" in out
+    assert (ideas / "미룸/IDEA-001 다크 모드.md").exists() and not (ideas / "보류").exists()

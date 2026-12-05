@@ -282,6 +282,12 @@ def cmd_enums(a: argparse.Namespace) -> int:
         raise CliError(msg('lantern enums rename <list> <old name> <new name>  (e.g. debt_status "Asked Again" "Asked Twice")'))
     changed = meta.rename_enum_value(project, a.name, a.old, a.new)
     print(f"✔ enums.yaml {a.name}: {a.old} → {a.new}")
+    if a.name == "idea_status":  # idea cards sit in a folder named after their status
+        from ..work.ideas import place_all
+
+        moved = place_all(project)
+        if moved:
+            print(msg("✔ Moved {count} idea cards to the folder of their status", count=len(moved)))
     print(
         msg("✔ Also changed the value in {count} documents", count=len(changed))
         + (": " + ", ".join(project.rel(p) for p in changed[:5]) if changed else "")

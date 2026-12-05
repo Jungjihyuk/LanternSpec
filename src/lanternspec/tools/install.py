@@ -556,6 +556,11 @@ def upgrade(project: Project, force: bool = False, apply: bool = False) -> Insta
     from ..work.tasks import legacy_sizes, rename_legacy_sizes
 
     resized = [*rename_legacy_sizes(project), *rename_previous_names(project)] if apply else []
+    if apply:  # ideas whose works all finished before ideas had a done status
+        from ..work.ideas import finish_all
+
+        project.reload_enums()
+        resized += finish_all(project)
     report = install(project, None, force=force)
     report.templates = [*added, *resized, *upgrade_templates(project, force=force)]
     old_sizes = sum(len(lines) for lines in legacy_sizes(project).values())

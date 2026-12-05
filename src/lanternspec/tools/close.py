@@ -116,7 +116,9 @@ def work_doc_paths(project: Project, work: str) -> list[Path]:
     folder = project.find_work(work, include_archive=False)
     if folder is None:
         return []
-    paths = [folder, *_linked_ideas(project, project.doc_path(folder, "plan"))]
+    from ..work.ideas import linked_ideas
+
+    paths = [folder, *linked_ideas(project, project.doc_path(folder, "plan"))]
     design = project.doc_path(folder, "design")
     if design.exists():
         adrs = frontmatter.parse(read(design)).meta.get("adr")
@@ -136,24 +138,6 @@ def _refreshed_pages(project: Project) -> list[Path]:
         project.folder("reports") / project.names.file("report"),
         project.folder("past_reports") / f"{today()}.md",
     ]
-
-
-def _linked_ideas(project: Project, plan: Path) -> list[Path]:
-    """Idea cards linked with the plan in either direction (the plan names its idea, a worked idea names the plan)."""
-    ideas = project.folder("ideas")
-    if not plan.exists() or not ideas.exists():
-        return []
-    from ..core.links import Resolver, iter_links
-
-    resolver = Resolver(project.docs)
-
-    def targets(doc: Path) -> set[Path]:
-        links = frontmatter.as_list(frontmatter.parse(read(doc)).meta.get("links"))
-        found = (resolver.resolve(link, doc) for link in iter_links("\n".join(map(str, links))))
-        return {p.resolve() for p in found if p}
-
-    from_plan = targets(plan)
-    return [card for card in sorted(ideas.rglob("*.md")) if card.resolve() in from_plan or plan.resolve() in targets(card)]
 
 
 def commit_work_docs(project: Project, skill: str, work: str | None) -> str:

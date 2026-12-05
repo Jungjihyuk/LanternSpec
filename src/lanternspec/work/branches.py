@@ -1166,6 +1166,8 @@ def archive_waits_for(project: Project, work_id: str) -> list[str]:
 def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
     """Mark a work done and move its folder to the archive, fixing links that pointed into it.
 
+    An idea it came from is marked done (and moves to the done folder) once every work it became is done.
+
     While a work running in another worktree links to it, the folder only gets marked done and
     stays: it is archived with that work's /l-finish, or with `now` (rewriting that work's links here).
     A work the person handed over without following it, and an automatic loop built, leaves an
@@ -1177,7 +1179,7 @@ def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
         now: Archive even while running works link to it.
 
     Returns:
-        Messages saying where the work went or why it waits, and the debt card made.
+        Messages saying where the work went or why it waits, the debt card made and the ideas marked done.
 
     Raises:
         WorkError: The work is not in progress.
@@ -1194,7 +1196,12 @@ def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
         if p.exists():
             write(p, frontmatter.set_fields(read(p), {"status": project.enums.value("work_status", "done")}))
     from ..learn.debt import understanding_debt
-    from . import loop, review
+    from . import ideas, loop, review
+
+    try:  # the ideas it came from are done once all their works are; a broken card never stops the archive
+        finished = ideas.finish_done(project, ideas.linked_ideas(project, project.doc_path(folder, "plan")), note=work_id.upper())
+    except (OSError, ValueError, LookupError) as e:
+        finished = [msg("⚠ Couldn't mark the idea done: {problem}", problem=e)]
 
     try:
         card = understanding_debt(project, work_id)
@@ -1214,6 +1221,7 @@ def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
     )
     if problem:
         notes.append(msg("⚠ Couldn't make the understanding-debt card: {problem}", problem=problem))
+    notes += finished
     try:
         notes += loop.doubts(project, work_id) + review.doubts(project, work_id)  # their records are optional too: they only warn
     except (OSError, ValueError, LookupError):

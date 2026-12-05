@@ -54,6 +54,35 @@ def _md_files(folder: Path, recursive: bool = False) -> list[Path]:
     return sorted(p for p in it if not any(x.startswith(".") for x in p.parts))
 
 
+def _ideas_block(project: Project) -> list[str]:
+    """The ideas section: how many there are of each status, then one table per status (the blocked one says why)."""
+    cards = _md_files(project.folder("ideas"), recursive=True)
+    if not cards:
+        return []
+    statuses = project.enums["idea_status"]
+    blocked = statuses.roles.get("blocked")
+    groups: dict[str, list[tuple[Path, dict]]] = {}
+    for p in cards:
+        meta = frontmatter.parse(read(p)).meta
+        groups.setdefault(str(meta.get("status") or ""), []).append((p, meta))
+    order = [s for s in statuses.values if s in groups] + [s for s in groups if s not in statuses.values]
+    counts = " · ".join(f"{statuses.labelled(s) if s in statuses.values else s or '—'} {len(groups[s])}" for s in order)
+    lines = [msg("## 💡 Ideas"), counts, ""]
+    for status in order:
+        lines.append(f"### {statuses.labelled(status) if status in statuses.values else status or '—'}")
+        if status == blocked:
+            lines += [msg("| Idea | Kind | Why | Look again when |"), "|---|---|---|---|"]
+        else:
+            lines += [msg("| Idea | Kind |"), "|---|---|"]
+        for p, meta in groups[status]:
+            cells = [wikilink(project, p, nfc(p.stem), table=True), str(meta.get("kind") or "")]
+            if status == blocked:
+                cells += [str(meta.get(k) or "").replace("|", "/") for k in ("blocked_reason", "revisit_when")]
+            lines.append("| " + " | ".join(cells) + " |")
+        lines.append("")
+    return lines
+
+
 def build_block(project: Project) -> str:
     """Build the generated part of the MOC from the folders as they are now.
 
@@ -137,22 +166,7 @@ def build_block(project: Project) -> str:
         lines.append("")
 
     # ideas
-    ideas = _md_files(project.folder("ideas"))
-    if ideas:
-        lines += [msg("## 💡 Ideas"), msg("| Idea | Kind | Status |"), "|---|---|---|"]
-        blocked = project.enums["idea_status"].roles.get("blocked")
-        stuck = []
-        for p in ideas:
-            meta = frontmatter.parse(read(p)).meta
-            link = wikilink(project, p, nfc(p.stem), table=True)
-            lines.append(f"| {link} | {meta.get('kind', '')} | {meta.get('status', '')} |")
-            if blocked and meta.get("status") == blocked:
-                cells = [str(meta.get(k) or "").replace("|", "/") for k in ("blocked_reason", "revisit_when")]
-                stuck.append(f"| {link} | {cells[0]} | {cells[1]} |")
-        lines.append("")
-        if blocked and stuck:
-            label = project.enums["idea_status"].labelled(blocked)
-            lines += [f"### {label}", msg("| Idea | Why | Look again when |"), "|---|---|---|", *stuck, ""]
+    lines += _ideas_block(project)
 
     # decisions
     adrs = [p for p in _md_files(project.folder("decisions")) if nfc(p.name).startswith("ADR-")]
