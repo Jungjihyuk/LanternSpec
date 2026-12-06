@@ -152,7 +152,7 @@ def test_competency_debt_flow(repo, vault):
     repo("debt", "new", "레거시 결제 모듈", "--by", "지혁", "--kind", "기술", "--area", "backend")
     repo("debt", "status")
     status = (docs(repo) / "📒 부채/부채 현황.md").read_text(encoding="utf-8")
-    assert "| 🛠 역량 | 1 |" in status and "| 🧱 기술 | 1 |" in status and "✍️ 연습 중 1" in status
+    assert "| 🛠 역량 | **1** |" in status and "| 🧱 기술 | **1** |" in status and "✍️ 연습 중 1" in status
     _, out = repo("check")
     assert "✖" not in out
 

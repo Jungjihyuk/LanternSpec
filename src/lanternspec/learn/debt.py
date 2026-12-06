@@ -732,6 +732,8 @@ def stats(project: Project) -> dict:
 def status_markdown(project: Project) -> str:
     """Build the table of open debt by kind and topic.
 
+    Non-zero counts are bolded so open debt stands out in plain Markdown and Obsidian alike.
+
     Args:
         project: The project.
 
@@ -750,8 +752,10 @@ def status_markdown(project: Project) -> str:
     for k in kinds:
         row = s["table"].get(k, {})
         icon = enums["debt_kind"].icon(k) if enums.get("debt_kind") else ""
-        cells, total = [str(row.get(a, 0)) for a in areas], str(sum(row.values()))
-        lines.append(f"| {icon} {k} | " + " | ".join(cells) + f" | {total} |")
+        cells = [f"**{n}**" if (n := row.get(a, 0)) else "0" for a in areas]
+        total = sum(row.values())
+        total_cell = f"**{total}**" if total else "0"
+        lines.append(f"| {icon} {k} | " + " | ".join(cells) + f" | {total_cell} |")
     return "\n".join(lines)
 
 
@@ -778,8 +782,11 @@ def write_status(project: Project) -> Path:
     for c in open_cards:
         st = str(c.meta.get("status") or "")
         note = str(c.meta.get("note") or "")
+        k = kind_of(project, c)
+        kind_icon = project.enums["debt_kind"].icon(k) if project.enums.get("debt_kind") else ""
+        kind_cell = f"{kind_icon} {k}".strip()
         rows.append(
-            f"| {wikilink(project, c.path, c.id + ' ' + c.title, table=True)} | {kind_of(project, c)} | {c.meta.get('area', '')} | "
+            f"| {wikilink(project, c.path, c.id + ' ' + c.title, table=True)} | {kind_cell} | {c.meta.get('area', '')} | "
             f"{status_label(project, st)} | {c.meta.get('ask_count', 0)} | {note.replace('|', chr(92) + '|')} |"
         )
     if len(rows) == 2:

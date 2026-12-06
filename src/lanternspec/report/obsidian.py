@@ -255,6 +255,19 @@ body {
   padding: 6px 14px;
   border-radius: 0 6px 6px 0;
 }
+
+/* TABLE_NOTE */
+.markdown-rendered table th {
+  background: var(--background-secondary);
+  font-weight: 600;
+}
+.markdown-rendered table :is(td[align="center"], td[style*="text-align:center"], td[style*="text-align: center"]):has(> strong) {
+  background: color-mix(in srgb, var(--interactive-accent) 7%, transparent);
+}
+.markdown-rendered table :is(td[align="center"], td[style*="text-align:center"], td[style*="text-align: center"]) > strong {
+  color: var(--text-accent);
+  font-variant-numeric: tabular-nums;
+}
 """
 
 
@@ -494,7 +507,8 @@ def snippet_css(names: Names) -> str:
             ),
         )
         .replace("GUIDE_NOTE", msg("writing notes (> [!guide]-) — folded, small and faint, so the document's own content stands out"))
-        .replace("QUOTE_NOTE", msg("quotes (>) — flush left in reading mode too, the same width as callouts (no indent)")),
+        .replace("QUOTE_NOTE", msg("quotes (>) — flush left in reading mode too, the same width as callouts (no indent)"))
+        .replace("TABLE_NOTE", msg("tables — tinted header and accent highlight on centered bold counts (e.g. open debt)")),
         task_fields_css(names),
         "",
         "/* " + msg("line width — how wide a note gets with readable line length on (Obsidian's default is 700px)") + " */",

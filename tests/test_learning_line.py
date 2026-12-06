@@ -88,7 +88,8 @@ def test_debt_counting_once_per_conversation_and_reopen(repo, vault):
     # status page
     repo("debt", "status")
     status = (docs(repo) / "📒 부채/부채 현황.md").read_text(encoding="utf-8")
-    assert "열린 부채 1개" in status and "| 🧠 이해 | 1 |" in status and "D-001 JWT 갱신" in status
+    assert "열린 부채 1개" in status and "| 🧠 이해 | **1** |" in status and "D-001 JWT 갱신" in status
+    assert "| 🧠 이해 | backend | 🤔 되물음 | 3 |" in status
 
 
 def test_debt_is_only_what_a_person_asked(repo, vault):
