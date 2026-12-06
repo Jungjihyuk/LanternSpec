@@ -9,7 +9,7 @@
 
 **English** · [한국어](https://github.com/Jungjihyuk/LanternSpec/blob/main/README.ko.md)
 
-[Install](#install) · [Quick start](#quick-start) · [Compared with other SDD tools](#compared-with-other-sdd-tools) · [Skills](#flow-and-skills) · [CLI](#cli-at-a-glance)
+[Visualizing in Obsidian](#visualizing-in-obsidian) · [Install](#install) · [Quick start](#quick-start) · [Skills](#flow-and-skills) · [Compare](#compared-with-other-sdd-tools) · [CLI](#cli-at-a-glance)
 
 </div>
 
@@ -19,21 +19,52 @@ Hand the work to an AI agent and still be able to follow what was built, why, an
 
 - 📄 **Leaves familiar documents** — idea → plan → design → tasks → code, in the document formats teams already know
 - 🏮 **Illuminates the unknown** — compares the technologies the AI used with your own knowledge base and tells you what to review and what to learn
-- 📈 **Shows the path taken** — kanban, timeline and understanding-debt views, all readable in Obsidian
+- 📈 **Shows the path taken** — kanban, timeline, status report and debt views, all live inside Obsidian
 
-> **Language note:** the documents, skills and CLI messages LanternSpec produces are currently in **Korean**.
+## Visualizing in Obsidian
 
-## Compared with other SDD tools
+Open the `docs/` folder as an Obsidian vault and your project's flow, schedule and learning debt come alive with no external dashboard required. The screenshots below illustrate a sample project running two features in parallel (subscription checkout and audit logging).
 
-| | [Spec Kit](https://github.com/github/spec-kit) | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 🏮 **LanternSpec** |
-|---|---|---|---|
-| Flow | constitution → specify → plan → tasks → implement → converge | explore → propose → apply → archive | idea → plan → design → tasks → build (+ learn · report) |
-| Documents | spec · plan · tasks per feature | proposal · requirements · design · tasks folder per change | 24 familiar document templates (plan, design, tasks, log …) |
-| When done | repeat implementation until converged | merge requirements into specs and archive | merge into the "current state" docs after approval, then archive |
-| Strengths | swap processes via extensions, presets and workflows; bug-fix and idea-assessment extensions | lightweight, no enforced phases, brownfield-first, cross-repo planning (beta) | compares unfamiliar tech with your knowledge base (understanding debt), progress reports, picks design principles for you |
-| AI tools | many coding agents | 30+ | Claude Code · Codex · Antigravity |
-| Install | Python 3.11+ · uv | single binary · npm · Homebrew | Python 3.12+ · uv |
-| Document language | English (README in several languages) | English | Korean |
+### 1. Kanban (`Lantern Kanban`) — stages, active AI agents & human gates
+
+<img src="https://raw.githubusercontent.com/Jungjihyuk/LanternSpec/main/assets/Obsidian_Kanban.png" alt="Obsidian Lantern Kanban — cards across Plan, Design, Tasks, Build, and Done columns with active AI model names, design approval gate, human check flags, work durations, and collapsed older days." width="100%">
+
+- **Five-stage flow board** — Plan → Design → Tasks → Build → Done. Click any card to inspect its task table in a read-only modal.
+- **Live AI visibility** — cards in Build highlight which task is running right now and which model is on it (`claude-opus-4-6`, `gpt-5.3-codex`, etc.).
+- **Human gates stand out** — red badges flag designs awaiting approval; amber badges flag open questions and manual checks so bottlenecks are impossible to miss.
+- **Compact Done column** — shows recent work durations as inline bars and automatically folds older days into one-line summaries (`12/3 · 3 works · 1 h 35 min ▸`).
+
+### 2. Timeline (`Lantern Timeline`) — stage bars, actual durations & drag-to-plan
+
+<img src="https://raw.githubusercontent.com/Jungjihyuk/LanternSpec/main/assets/Obsidian_Timeline.png" alt="Obsidian Lantern Timeline — colored stage bars per work, striped active bars, dependency arrows, folded idle gaps, and a right-hand No date yet tray with draggable size chips." width="100%">
+
+- **Stage bars and real time** — each work row shows when planning, design, task breakdown and build took place. Completed tasks show actual duration; active tasks render as striped bars extending to the vertical "now" line.
+- **Fine-grained scale & folded idle gaps** — automatically scales to 5m–1h columns so fast AI bursts still read like a clear staircase, while idle gaps collapse into hatched strips (`⋯ 15 h ⋯`).
+- **Dependencies & drag-to-plan** — `[after::]` prerequisites appear as curved arrows. Undated tasks wait with their size (`T05 · 1h`) in the right-hand **No date yet** column — drag one onto a slot or resize its ends to write `[planned::]` and `[due::]` directly back into `Tasks.md`.
+
+### 3. Status Report & Debt Status — 3-line summary and 🧠 Understanding · 🛠 Competency · 🧱 Technical debt
+
+<img src="https://raw.githubusercontent.com/Jungjihyuk/LanternSpec/main/assets/Obsidian_Report_Debt.png" alt="Obsidian Status Report and Debt Status — at-a-glance summary, 3-line summary, report delta, Understanding/Competency/Technical debt matrix by topic, and open debt cards ranked by times asked." width="100%">
+
+- **Pick right back up (`Status Report.md`)** — active work counts, task completion, designs awaiting approval, doc-code drift, a 3-line summary and deltas since the last report sit right at the top.
+- **Three kinds of debt in one matrix (`Debt Status.md`)** — tracks **🧠 Understanding** (explained once, not yet internalized), **🛠 Competency** (understood in theory, not yet practiced hands-on) and **🧱 Technical** (code debt) across topics, highlighting non-zero counts at a glance.
+- **Connected to your knowledge base** — open cards sort by times asked with status (`🌱 New` · `🤔 Asked again` · `✍️ Practicing`) and direct links to your notes so you know what to review or practice next.
+
+<details>
+<summary><b>Obsidian setup & recommended plugins</b></summary>
+
+Opening `docs/` as an Obsidian vault already includes preconfigured styling (`docs/.obsidian/`).
+
+```bash
+lantern obsidian plugins     # downloads Dataview & Metadata Menu official releases + installs bundled Lantern Timeline & Lantern Kanban
+```
+
+- **Stage folder colors, icons, callouts & mode indicator** — works cleanly on top of any Obsidian theme; the reading/editing toggle reflects the current mode instead of the next mode.
+- **Table-like `Tasks.md`** — keeps plain one-line Markdown tasks in the file while aligning size, prerequisite and acceptance criteria into neat right-hand columns.
+- **Choice menus from `enums.yaml`** — Metadata Menu dropdowns stay automatically synced when you rename statuses or kinds.
+- **Works without plugins too** — enable community plugins (turn off restricted mode) when Obsidian first prompts; turn off any view in settings and reports fall back to standard Markdown tables and Mermaid charts. Plugin binaries and `workspace.json` stay out of git so teammates simply run the same command.
+
+</details>
 
 ## Install
 
@@ -47,25 +78,25 @@ lantern install --language en    # installs skills, rules and hooks into this pr
 
 Then call `/l-init` inside your AI tool (`$l-init` in Codex).
 
-- **Language:** documents, skills and rules come in English (`--language en`) or Korean (the default). It is chosen at the first install and kept in `lantern.yaml`.
+- **Language:** documents, skills, rules and CLI messages come in both **English** (`--language en`) and **Korean** (the default), chosen on first install and saved in `lantern.yaml`.
 - **Using several AI tools:** `lantern install --language en --tools claude,codex,antigravity`
-- **Skills live in your project:** they are written straight into the project, not installed as a plugin. So they are called without a prefix (`/l-init`) and shared with your team through git.
-- **When a new version comes out:** `uv tool upgrade lanternspec` → `lantern upgrade`. If the version changed the documents' folder layout, it first shows what would move and stops — check it, then `lantern upgrade --apply` (moved with git so history continues, links rewritten, one commit)
+- **Skills live in your project:** they are written directly into the repository rather than installed as a global plugin — called without a prefix (`/l-init`) and shared with your team through git.
+- **Upgrading to a new version:** `uv tool upgrade lanternspec` → `lantern upgrade`. If a release changes the document folder layout, it previews every move and stops — review it, then run `lantern upgrade --apply` (moves via `git mv` to preserve history, rewrites links, and creates a single commit).
 
 ## Quick start
 
-```
-/l-init                       answer a few questions → lantern.yaml · docs/ · draft project definition · design principles
+```text
+/l-init                       answer adaptive questions → lantern.yaml · docs/ · draft project definition · design principles
 /l-idea dark mode support     record an idea right away → 1. Ideas/IDEA-001
 /l-plan IDEA-001              what and why, with acceptance criteria → 2. Work/W-001 …/Plan.md
-/l-design W-001               how — only the structure, screens and data that change; a person approves
+/l-design W-001               how — only the structure, screens and data that change; approved by you
 /l-task W-001                 an ordered task list
-/l-build W-001                implement → test → one commit per task, report with evidence → merge into the current state
+/l-build W-001                implement → test → one commit per task, report with evidence → merge into current state
 /l-pr                         open a pull request that fits the branch flow (if you use PRs)
 /l-report                     kanban · timeline · debt · a three-line status report
 ```
 
-`lantern` numbers every document in order.
+`lantern` numbers every document sequentially.
 
 | ID | Meaning |
 |---|---|
@@ -78,226 +109,277 @@ Then call `/l-init` inside your AI tool (`$l-init` in Codex).
 
 | Command | When to use it |
 |---|---|
-| `lantern status` | when you pick the work back up — shows the work in progress, the next task and open questions in three lines |
-| `lantern doctor` | right after installing, or when something feels off — checks that install, settings and folders match `lantern.yaml`, and that each installed AI tool's version and hooks are working |
+| `lantern status` | when picking work back up — shows active works, next task and open questions in three lines |
+| `lantern doctor` | right after installing, or when something feels off — verifies install, config, folders, AI tool versions and hooks against `lantern.yaml` |
 | `lantern --help` | when you forget a command — options per command with `lantern <command> --help` |
 
 ## Flow and skills
 
-What the concepts in this document mean and where they are used is gathered in [Concepts](https://github.com/Jungjihyuk/LanternSpec/blob/main/CONCEPTS.md). To change LanternSpec itself, start with the [design rationale](https://github.com/Jungjihyuk/LanternSpec/blob/main/RATIONALE.md), which records why the flow, folders and rules are the way they are.
+Concept definitions and cross-references live in [Concepts](https://github.com/Jungjihyuk/LanternSpec/blob/main/CONCEPTS.md). To modify LanternSpec itself, start with the [design rationale](https://github.com/Jungjihyuk/LanternSpec/blob/main/RATIONALE.md), which explains why the flow, folders and rules are shaped the way they are.
 
 <img src="https://raw.githubusercontent.com/Jungjihyuk/LanternSpec/main/assets/Workflow.png" alt="LanternSpec workflow — /l-init once, then /l-idea → /l-plan → /l-design → /l-task → /l-build for each work, merged into the current state when done; when unfamiliar tech comes up /l-learn compares it with the knowledge base and records debt cards in the project; /l-report any time." width="100%">
 
+### Core flow (these 6 skills run end-to-end on their own)
+
 | Skill | What it does | What it leaves |
 |---|---|---|
-| `/l-init` | sets up the document structure and design principles from the questions the earlier answers call for (new or existing · team size · project kind · server · knowledge base · design tool · technology choice and so on), and picks the branch flow | `lantern.yaml`, `docs/`, project definition, MOC, design principles |
-| `/l-idea` | records a thought from the conversation, as said and as summarised — each kind (feature · improvement · bug · experiment · tech review) has its own template, with the outcome filled in afterwards | `1. Ideas/IDEA-001 …` |
-| `/l-plan` | what and why — a work folder and acceptance criteria | `2. Work/W-001 …/Plan.md` |
-| `/l-design` | how — only the structure, screens and data (DBML) that change, wireframes, behind an approval gate | `Design.md`, `Screens/`, ADR |
-| `/l-task` | an ordered task list (size 15m · 1h · 4h · 8h · acceptance criteria · dependencies · spike tasks) | `Tasks.md` |
-| `/l-build` | implement → test → one commit per task, report **with evidence**, open and check screens itself, merge into the current state when done (in a parallel worktree, only its own tasks) | code, `Log.md` |
+| `/l-init` | configures document structure, design principles and branch flow through adaptive questions (new or existing · team size · project type · server · knowledge base · design tool · tech stack) | `lantern.yaml`, `docs/`, project definition, MOC, design principles |
+| `/l-idea` | captures an idea from conversation verbatim + summarized — each kind (feature · improvement · bug · experiment · tech review) has its own template, with outcomes filled in afterwards | `1. Ideas/IDEA-001 …` |
+| `/l-plan` | what and why — creates a work folder and acceptance criteria | `2. Work/W-001 …/Plan.md` |
+| `/l-design` | how — only the architecture, screens and data (DBML) that change, wireframes, behind an approval gate | `Design.md`, `Screens/`, ADR |
+| `/l-task` | an ordered task list (sizes `15m · 1h · 4h · 8h` · acceptance criteria · dependencies · spike tasks) | `Tasks.md` |
+| `/l-build` | implement → test → one commit per task, report **with evidence**, verify screens in a browser, run optional independent review, then merge into Current State | code, `Log.md` |
+
+<details>
+<summary><b>14 additional skills (learning · references · checks · reports · collaboration · migration)</b></summary>
+
+#### Learning & references
+| Skill | What it does | What it leaves |
+|---|---|---|
 | `/l-learn` | compares unfamiliar tech with your knowledge base → 🟢 · 🟡 · 🔴, debt cards and draft study notes | `📒 Debt/Cards/D-001 …` |
-| `/l-report` | kanban · timeline · domain · traceability · debt · docs-vs-code status + a three-line report | `4. Operations/Reports/Status Report.md` |
-| `/l-template` | create, refine and migrate templates (without losing content) | `0. Templates/…` |
-| `/l-check` | format check (required sections · values · links · versions · IDs · length) | — |
+| `/l-ref` | brings in company rules, glossaries and domain knowledge, indexes them by section and gets each section's use approved | index, company rules in `AGENTS.md`, `Glossary.md` |
+| `/l-domain` | finds the matching section in the domain index and reads only that section verbatim | (the plan's "Domain Knowledge Used") |
+| `/l-adr` | records decisions that are hard to reverse | `Decisions/ADR-001 …` |
+
+#### Reporting, checks & continuity
+| Skill | What it does | What it leaves |
+|---|---|---|
+| `/l-report` | kanban · timeline · domain · traceability · debt · doc-code alignment · AI evaluation (`eval`) + a 3-line summary | `4. Operations/Reports/Status Report.md` |
+| `/l-check` | format check (required sections · values · links · versions · IDs · length · timestamps) | — |
 | `/l-sync` | finds where documents and code disagree and brings them back in line | — |
 | `/l-map` | updates the MOC (document map) | `Docs MOC.md` |
-| `/l-adr` | records decisions that are hard to reverse | `Decisions/ADR-001 …` |
-| `/l-resume` | carries on an earlier conversation — from any AI tool, from where it stopped even if it was cut off | — |
-| `/l-ref` | brings in company rules, glossaries and domain knowledge, indexes them by section and gets each section's use approved | the index, company rules in `AGENTS.md`, `Glossary.md` |
-| `/l-domain` | when domain rules matter, finds the matching section in the index and reads just that section word for word | (the plan's "Domain Knowledge Used") |
-| `/l-pr` | writes the title and body for the direction that fits the branch flow, and opens the PR once confirmed (never merges) | — |
-| `/l-migrate` | brings another tool's (OpenSpec's) changes over: finished ones as archived works, ones in progress as works, notes as ideas (originals kept, approved after a preview) | `2. Work/` · `1. Ideas/` |
-| `/l-parallel` | before starting several works at once, checks what they must decide together and their order, records the decisions as ADRs, then opens a worktree per work | ADR |
-| `/l-finish` | when parallel works are done, gathers person checks in the base folder, merges them one at a time, then updates the current state, archives and reports once | current state, `Archive/` |
+| `/l-resume` | carries on an earlier conversation — from any AI tool, right from where it stopped even if interrupted | — |
+
+#### Collaboration, parallel works, templates & migration
+| Skill | What it does | What it leaves |
+|---|---|---|
+| `/l-pr` | drafts the PR title and body matching your branch flow and opens it once confirmed (never merges) | — |
+| `/l-parallel` | checks shared decisions and ordering across multiple works, records ADRs, then opens a git worktree per work | ADR |
+| `/l-finish` | gathers manual checks in the base folder, merges finished parallel works one by one, then updates Current State, archives and reports once | Current State, `Archive/` |
+| `/l-template` | create, refine and migrate templates without losing content | `0. Templates/…` |
+| `/l-migrate` | migrates changes from another tool (OpenSpec) into archived works, active works or ideas (originals kept, previewed before applying) | `2. Work/` · `1. Ideas/` |
+
+</details>
 
 ### How it works
-- **Scripts handle the format, the AI writes the content.** Numbering, files, folders, checks and status changes all go through the `lantern` command; the AI only writes content.
-- **Every document starts from a template.** The AI fills in the template's `{{blanks}}`; changing the section structure is flagged immediately.
-- **Every skill ends the same way.** A skill that changed documents runs `lantern close <skill>`: check → update the map → log the run.
-- **Show before writing.** Designs and changes to the current state are summarised and approved first (`/l-idea` is the only exception).
-- **Your knowledge base is read-only.** Notes are written only after you approve.
+- **Scripts handle the format, the AI writes the content.** Numbering, files, folders, checks and status changes all go through the `lantern` CLI; the AI only writes prose and code.
+- **Every document starts from a template.** The AI fills in `{{blanks}}`; altering the required section structure is flagged immediately.
+- **Every skill closes the same way.** Document-editing skills run `lantern close <skill>`: format check → map update → report refresh → run log. `/l-plan`, `/l-design`, `/l-task` and `/l-adr` can auto-commit their work docs (`docs.commit: auto | manual`).
+- **Show before writing.** Designs and Current State updates are summarized and approved first (`/l-idea` is the only exception).
+- **Your knowledge base is read-only by default.** Notes are written only after explicit approval.
 
 ## Document structure
 
-Documents are stored in one folder per work item, and the MOC (document map) collects them by stage. Folder and file names are Korean.
+Documents live in one folder per work item, while the MOC (document map) groups them by stage. Folder and file names match the language set in `lantern.yaml` (English or Korean).
 
-```
+```text
 docs/
-├─ Docs MOC.md           document map + view by stage (lantern map rewrites the marked part)
-├─ 0. Templates/          templates you refine over time · _meta/enums.yaml (the single source of status and kind names)
-├─ 1. Ideas/              new · reviewing ideas (the rest in status folders: In Progress/ · Done/ …)
+├─ Docs MOC.md           document map + view by stage (lantern map rewrites the marked block)
+├─ 0. Templates/          templates you refine over time · _meta/enums.yaml (single source of status & kind names)
+├─ 1. Ideas/              new · reviewing ideas (others auto-sorted into status folders: In Progress/ · Done/ …)
 ├─ 2. Work/W-001 …/       plan · design · tasks · log — the only place edited while working
-│   └─ Archive/           archive
-├─ 3. Current State/     what the system looks like now — updated only when work is done, after approval
-│   └─ Rules/ (Tech Selection Criteria · Task Breakdown Rules · Repository File Rules …) · Decisions/ · Deployment and Operations/ · Glossary …
-├─ 4. Operations/        reports · session logs · (teams of 2+) meeting notes
-├─ 5. Legacy Docs/       (existing projects) original documents, kept unchanged
-├─ 📒 Debt/              understanding debt — one card per debt
-└─ 📚 Domain Knowledge/  laws · policies · business rules (the Domain Knowledge MOC shows the index)
+│   └─ Archive/           archived works
+├─ 3. Current State/     what the system looks like now — updated only when work finishes, after approval
+│   └─ Rules/ (Tech Selection Criteria · Task Breakdown Rules · Repository File Rules · Design System · Development Principles · Glossary …)
+│      · Decisions/ (ADRs · Component Cards) · Deployment and Operations/
+├─ 4. Operations/        reports · session logs · AI Retro/ · (teams of 2+) meeting notes
+├─ 5. Legacy Docs/       (existing projects) original documents, kept untouched
+├─ 📒 Debt/              one card per debt · Debt Status.md · Note Drafts/
+└─ 📚 Domain Knowledge/  laws · policies · business rules (indexed in Domain Knowledge MOC)
 ```
 
-Which documents you get depends on your `/l-init` answers (`lantern.yaml`; check with `lantern profile docs`).
+Which documents are created depends on your `/l-init` answers (`lantern.yaml`; inspect with `lantern profile docs`).
 
-- A mobile app adds deployment and platform-integration documents.
-- A team of two or more adds collaboration rules and meeting notes.
+- Projects with a UI add `Design System.md` (aligned with `DESIGN.md`); mobile apps add deployment and platform-integration docs.
+- Teams of two or more add collaboration rules and meeting notes.
+- To keep documents off the remote repository, use `lantern docs-mode local`. Documents stay on a `docs-local` branch whose push is blocked.
+- Protected sections that `lantern` reads or writes (such as "Now" in a log) can still be renamed or removed — `lantern` won't re-insert them silently; `lantern check` asks whether the change was intentional (`lantern sections`). See `0. Templates/_meta/Protected Sections.md`.
 
-If you don't want documents on the remote, use `lantern docs-mode local`. Documents then live only on a `docs-local` branch in the same repository, and pushing that branch is blocked.
+### Branch flow & parallel works
 
-Sections lantern reads and writes (protected sections, such as "Now" in a log) may be renamed or deleted too. lantern doesn't put them back; `lantern check` asks whether it was on purpose (`lantern sections`). The list is in `0. Templates/_meta/Protected Sections.md`.
-
-### Viewing the docs in Obsidian
-Open the `docs/` folder as a vault in Obsidian and it is already set up for reading (`docs/.obsidian/`).
-`lantern obsidian plugins` also adds Lantern Timeline, which shows the report's timeline as bars: stretches with work in fine columns (5 minutes to an hour), time with no task folded away, and how long each finished task took beside it. A work's row shows when planning, design, splitting into tasks and the build happened, one bar per stage. Tasks without a date wait with their size in a "no date yet" column on the right; drag one onto a day to plan it. Drag a planned task that has not started to move it, or drag its ends to change its length; the dates are saved in its planned and due attributes.
-Lantern Kanban comes along too: works as cards in stage columns (plan · design · tasks · build · done), each showing who is on its tasks in progress and opening its tasks in a window when clicked (read only). Turn off a view you don't want in Obsidian's settings, and reports draw without it.
-The task list (`Tasks.md`) reads like a table: names on the left, size · after · criteria in columns on the right. The file keeps one line per task.
-
-- **Folder colors, folder and file icons, callouts and quotes** — each document stage has its own folder color, folders and files get icons, and callouts and quotes look clean. Works on top of any theme.
-- **Picking status and kind** — each document type offers only its own choices in a menu (Metadata Menu). The choices are generated from `enums.yaml`, so renaming a value updates them too.
-- **Recommended plugins** — Dataview (shows `[start:: …]` fields in task lists) and Metadata Menu (choice menus). `/l-init` asks whether to download them; to do it later:
-
-```bash
-lantern obsidian plugins     # downloads the latest official release files of both plugins into docs/.obsidian/plugins/
-```
-
-When Obsidian first asks whether to turn on community plugins, turn them on (leave restricted mode). Plugin code and the window layout (`workspace.json`) stay out of git; only the settings are committed. Teammates run the same command.
-
-### Branch flow
-
-One work is one branch. `/l-init` asks how finished work gets merged, and `lantern work flow` works out the recommendation from the branches and remote.
+One work item maps to one branch. `/l-init` lets you choose how finished work merges, and `lantern work flow` recommends a strategy based on existing branches and remotes.
 
 | Flow | How it goes | Good for |
 |---|---|---|
-| A. Keep it simple | work → default branch | starting out, or building fast on your own |
-| B. Separate development from deployment | work → `dev`, then a PR from `dev` to the default branch when deploying | a service that deploys as soon as the default branch changes |
-| C. A PR for each work | work → PR → base branch | getting code reviews |
-| D. Keep what you use now | records only where work merges; branches stay as they are | a project that already has a strategy |
+| A. Keep it simple | work → default branch | starting out, or shipping fast solo |
+| B. Separate development from deployment | work → `dev`, then a PR from `dev` to the default branch when deploying | services that deploy automatically on default-branch pushes |
+| C. A PR for each work | work → PR → base branch | teams using code reviews |
+| D. Keep what you use now | records only where work merges; branches stay as they are | projects with an established git strategy |
 
-Work branches are named `work/W-012` by default; change it with `git.branch` in `lantern.yaml`.
+Work branches default to `work/W-012` and can be customized via `git.branch` in `lantern.yaml`:
 
 ```yaml
 git:
-  branch: feature/{id}-{slug}   # → feature/W-012-login (blanks other than {id} are named for each work)
+  branch: feature/{id}-{slug}   # → feature/W-012-login (blanks other than {id} are named per work)
 ```
 
-To run several works at once, check them with `/l-parallel`, run `/l-build` in each work's worktree in its own terminal, and merge them with `/l-finish` in the base folder once all are done.
+To run multiple works concurrently, check shared files and record shared ADRs with `/l-parallel`, run `/l-build` in each work's git worktree, and merge them together from the base folder with `/l-finish`.
 
-## Supported AI tools
-
-| Tool | Skills | Rules | Agent hooks |
-|---|---|---|---|
-| Claude Code | `.claude/skills` | `AGENTS.md` (an existing `CLAUDE.md` gets `@AGENTS.md`) | `.claude/settings.json` |
-| Codex | `.agents/skills` (`$l-…`) | `AGENTS.md` | `.codex/hooks.json` |
-| Antigravity CLI (`agy`) | `.agents/skills` | `AGENTS.md` | `.agents/hooks.json` (no save-before-compaction — there is no compaction hook) |
-
-- **Rules live in `AGENTS.md`.** LanternSpec manages only the `<!-- lanternspec:start -->` block inside it and leaves everything outside the block alone. When a file goes past what the installed tools read in full, `lantern doctor` tells you.
-- **Codex and Antigravity share the skills folder.** When you use both, skill bodies say `/l-build`, and `AGENTS.md` tells Codex to use `$` instead.
-
-## Keeping documents and code in line
-
-git and AI tools already have **hooks**: they run a script at set moments (just before a commit, right after a file is written, and so on).
-
-LanternSpec connects its checks to those hooks, so `lantern` checks at every stage that documents and code still match. The checks are done by a script, not by the AI, so they always apply the same rules.
-
-| Stage | What it does | Example |
-|---|---|---|
-| While talking to the AI | shows where things stand when a session starts, and checks the format as soon as the AI writes a document | warns right away when the AI deletes a required section of a plan |
-| Just before a commit | looks at what the commit contains and checks that the records that should go with it are there | warns when the database structure changed but the work log doesn't mention it |
-| After the commit message | checks that the message says which task the commit belongs to | warns when the message has no task ID (e.g. `[W-001-T02]` = the 2nd task of work item #1) |
-| Just before a push | checks that nothing that must stay local is being pushed | blocks pushing the documents branch you chose to keep off the remote |
-| After pushing to GitHub | runs the same checks again on GitHub, whoever pushed (CI) | marks the run failed if document format, lint, type checks or tests break; on PRs it also looks for work IDs in the title and commits |
-| On demand | scans past commits and lists where documents and code drifted apart (`lantern scan`) | documents not reviewed for a while although their code changed |
-
-- **Warnings by default.** Work is never blocked. To make the commit checks blocking, set `git.hooks` to `block` in `lantern.yaml`.
-- **Hard-to-undo mistakes are always blocked.** For example, pushing documents you chose to keep off the remote is blocked regardless of settings.
-
-```bash
-lantern hooks install            # turns on the commit and push checks (/l-init asks before installing)
-lantern install --ci             # also checks on GitHub (turn off with --no-ci)
-lantern install --pr-template    # adds a PR template for GitHub
-lantern install --commit-template  # adds a commit message template and sets it for this clone
+```mermaid
+flowchart LR
+    P["/l-parallel (overlap check · shared ADRs)"] --> W1["worktree W-011 (/l-build)"]
+    P --> W2["worktree W-012 (/l-build)"]
+    W1 --> F["/l-finish (collect human checks · merge)"]
+    W2 --> F
+    F --> C["Current State · Archive · Report"]
 ```
 
-## References — company rules, terms and domain knowledge
+## Managing unfamiliar tech — knowledge base, debt & AI retro
 
-Material people already have stays in its own form and is indexed by section, so the AI reads only the sections it needs (`/l-ref`). It can live inside the project or outside it (`~/…`).
+LanternSpec draws a clean line between **what you don't know yet** (tracked as debt cards against your knowledge base) and **what the AI got stuck on** (tracked in the AI retro).
 
-| Material | When it is read | How |
-|---|---|---|
-| Company rules | always | each section's scope and strength are approved, then it goes word for word into the matching `AGENTS.md` |
-| Terms | when needed | `lantern check` finds the glossary's "words to avoid" in the documents |
-| Domain knowledge | only the section, only when needed | sections picked from the `📚 Domain Knowledge/` index are attached to a work's plan and read when their task starts |
+```mermaid
+flowchart TD
+    Q["Unfamiliar tech or blocker during work"] --> WHO{"Who hit it?"}
+    WHO -->|"Human asked or chose to track"| KB["Compare with Knowledge Base (Obsidian · Folder · Notion)"]
+    KB --> G["🟢 Note exists → link note"]
+    KB --> Y["🟡 Asked again → review reminder (+1 count)"]
+    KB --> R["🔴 No note yet → propose study note draft"]
+    Y --> D["📒 Debt Card (🧠 Understanding · 🛠 Competency · 🧱 Technical)"]
+    R --> D
+    WHO -->|"AI got stuck while building"| RETRO["4. Operations/AI Retro/ (lantern retro note · show)"]
+```
 
-- **Outside material never reaches git.** Its paths, titles and index all stay in `.lantern/`.
-- **Sections are read by address.** `lantern ref read "Privacy#Retention period"`
-- **Originals are read through copies.** `lantern ref convert --apply` turns PDF · Word · PowerPoint · HWP into Markdown cut into sections, and Excel · CSV into a card of sheets, columns and row counts, next to the original. It marks the quality too (HWP without headings or tables is "check it", a scanned PDF "no text"). PDF needs `pdftotext` (poppler).
+There are three kinds of debt:
 
-## Managing unfamiliar tech — knowledge base and understanding debt
+| Kind | Meaning |
+|---|---|
+| 🧠 Understanding | you follow it when explained, but it isn't yours yet. Reopened automatically if you ask again after resolving it |
+| 🛠 Competency | you understand it in theory but haven't built it yourself, or a blocked idea requires it. Practiced through exercises (`lantern debt promote`) |
+| 🧱 Technical | debt left in the codebase (technical debt) |
 
-When the AI uses a technology you don't know, LanternSpec compares it with the notes in your knowledge base and sorts it into three groups.
-
-- 🟢 you have a note → links the note
-- 🟡 you have a note but asked again → tells you what to review
-- 🔴 no note yet → suggests a draft study note
-
-Anything you don't understand yet is kept as a debt card, and every time you ask about it again the count goes up. Only what a person asked or chose to keep becomes a card; what the AI got stuck on while building goes to the AI retro with `lantern retro note`.
+Every knowledge base supports the same four operations: search · read · propose · write (`lantern knowledge …`).
 
 | Knowledge base (`knowledge.type`) | How | Writing |
 |---|---|---|
 | `obsidian` · `folder` | reads Markdown files directly | creates notes after approval (drafts only with `propose_only`) |
-| `notion` | Fetches the list of pages and searches titles and properties; reads blocks inside blocks | New page or database row after approval (drafts only with `propose_only`). Connect with `lantern knowledge setup notion` |
+| `notion` | searches page titles & properties; reads nested blocks | creates a page or database row after approval (drafts only with `propose_only`). Connect via `lantern knowledge setup notion` |
 
-Every knowledge base supports the same four actions: search · read · propose · write (`lantern knowledge …`).
+- **Exclude private folders (`knowledge.deny` · `lantern guard`)**: list folders the AI must not open in `knowledge.deny` (or allowlist via `knowledge.allow`). To stop the AI tool itself from opening excluded folders directly, launch it inside an OS sandbox with `lantern guard -- claude` (macOS and Linux with bubblewrap; works with `claude`, `codex` and `agy`).
+- **AI Retro (`4. Operations/AI Retro/`)**: records AI build blockers (`lantern retro note`), loop failures and review issues as two-tier bullets (failure details + weakness/remedy/hypothesis judgment) in monthly logs; inspect any run with `lantern retro show <run-id>`.
 
-Folders of the knowledge base the AI must not open go in `knowledge.deny` in `lantern.yaml` (or list the only open ones in `knowledge.allow`). lantern neither searches nor reads closed folders. To also stop the AI tool from opening them directly, start it with `lantern guard -- claude`: the tool runs inside the operating system's sandbox (macOS, and Linux with bubblewrap; works with `claude` · `codex` · `agy`; on macOS the tool's own sandbox has to be off, and lantern turns Codex's off itself).
+## Supported AI tools
 
-There are three kinds of debt.
+| Tool | Skills | Rules | Agent hooks & tool config |
+|---|---|---|---|
+| Claude Code | `.claude/skills` | `AGENTS.md` (adds `@AGENTS.md` to an existing `CLAUDE.md`) | `.claude/settings.json`, `.claude/agents/lantern-reviewer.md` (when `build.review: on`) |
+| Codex | `.agents/skills` (`$l-…`) | `AGENTS.md` | `.codex/hooks.json`, `.codex/config.toml` (commit permissions & git hook protection) |
+| Antigravity CLI (`agy`) | `.agents/skills` | `AGENTS.md` | `.agents/hooks.json` (excludes save-before-compaction — no compaction hook) |
 
-| Kind | Meaning |
-|---|---|
-| 🧠 Understanding | you follow it when it's explained, but it isn't yours yet. Reopened if you ask again after resolving it |
-| 🛠 Competency | you understand it but haven't done it yourself, or a blocked idea needs it. Practised with exercises (`lantern debt promote`) |
-| 🧱 Technical | debt left in the code (technical debt) |
+- **Rules live in `AGENTS.md`.** LanternSpec manages only the `<!-- lanternspec:start -->` block and leaves everything outside it untouched. If a rules file exceeds what your installed tools read in full, `lantern doctor` warns you.
+- **Codex and Antigravity share `.agents/skills`.** When both are installed, skill bodies use `/l-build` and `AGENTS.md` instructs Codex to use `$` instead.
 
-## Design principles and ways of working
+## Keeping documents and code in line
 
-### Design principles and code conventions
-Picks design principles and code conventions from a table, based on the project kind chosen in `/l-init` and the measured size (lines of code · team size).
+LanternSpec wires deterministic script checks into git hooks, AI agent hooks and GitHub CI so documents and code stay aligned with the same rules every time.
 
-- Languages: Python · TypeScript · Swift · Rust · Go
-- The essentials go into `AGENTS.md`; the full explanation goes into `Development Principles.md`.
-- When two or more folders have their own package file (`pyproject.toml`, `package.json` …) (such as `backend` and `web`, `lantern parts`), each part gets its own `AGENTS.md` with its language conventions and check commands, and hooks hand it to tools that don't read folder `AGENTS.md` files themselves (Codex · Antigravity).
-- In existing projects, lint and format settings already in use are recorded, never changed.
-- When the code grows past a size boundary, `lantern doctor` asks whether to raise the principles one level.
-- The language of code comments can be set apart from the documents with `project.comment_language`.
-- See the result with `lantern principles show`; run lint and type checks with `lantern lint` (in each part's folder when there are parts)
-- CI (`lantern install --ci`) prepares tools and checks in each part's folder. Leave a heavy part out with `ci: false` on that part in `lantern.yaml`. In existing projects, lint and type errors only warn at first and CI passes; once they are clean, set `build.ci_lint: block`.
+```mermaid
+flowchart LR
+    A["AI chat: instant format check"] --> B["Pre-commit: schema log check"]
+    B --> C["Commit msg: task ID check"]
+    C --> D["Pre-push: block local docs"]
+    D --> E["GitHub CI: docs · lint · tests · PR"]
+    E --> F["On demand: lantern scan"]
+```
 
-### Build mode
-`lantern build-mode suggest` looks at code size, work in progress, whether tests exist and past runs, and recommends **one axis at a time**.
+| Stage | What it does | Example |
+|---|---|---|
+| While talking to the AI | injects current status at session start and validates format as soon as a document is written | flags immediately if the AI deletes a required plan section |
+| Just before a commit | inspects staged changes to verify matching records exist | warns when database migrations changed without a note in `Log.md` |
+| After the commit message | checks that the message links back to its task | warns when no task ID (e.g. `[W-001-T02]`) is present |
+| Just before a push | prevents local-only branches from leaking to the remote | blocks pushing `docs-local` |
+| After pushing to GitHub | runs the same checks on GitHub CI for every contributor | fails CI on broken doc format, lint, type checks or tests; checks work IDs in PR titles & commits |
+| On demand | scans commit history to list doc-code drift (`lantern scan`) | lists documents whose linked code changed without a doc review |
 
-- **Loop scope:** check each task (the default for small projects) or loop automatically until the acceptance tests pass — `--apply` sets `build.loop`
-- **Task delegation:** whether to hand `[P]` tasks that don't depend on each other in one work to sub-agents
-- **Parallel works:** whether to run different works at once in worktrees (checked with `/l-parallel`)
+- **Warnings by default.** Work is never blocked unless you set `git.hooks: block` in `lantern.yaml`.
+- **Irreversible mistakes are always blocked.** Pushing a local-only documents branch is blocked regardless of settings.
 
-### Evaluation
-`lantern eval` uses the run log to compare cost (time · tool calls) and results (format errors at wrap-up) per skill, model and setting. For Claude Code it also shows the calls and failures of each MCP server and plugin.
-Why one was added and what to expect of it goes on a component card (`lantern scaffold component`).
+```bash
+lantern hooks install              # enables commit & push hooks (/l-init offers to install)
+lantern install --ci               # adds GitHub Actions workflow (disable with --no-ci)
+lantern install --pr-template      # adds a GitHub PR template
+lantern install --commit-template  # adds and configures a commit message template
+```
 
-### Design tools
-Claude Design: in Claude Code, the AI draws wireframes on a Design canvas itself. Figma and Canva work through each tool's MCP.
-Import mockups with `lantern screen import`; `lantern screen compare` finds where the built screen differs from the mockup.
-`/l-build` opens built screens with the AI tool's browser to check them, and leaves "waiting for a person" when it can't (`verify.browser`). Whether a screen matches the mockup is a person's call.
+## References — company rules, terms & domain knowledge
+
+Keep your existing material as-is and index it by section so the AI reads only the exact sections it needs (`/l-ref`). References can live inside or outside the repository (`~/…`).
+
+| Material | When it is read | How |
+|---|---|---|
+| Company rules | always | each section's scope and strength are approved, then copied verbatim into the matching `AGENTS.md` |
+| Terms | when needed | `lantern check` catches "words to avoid" from the glossary across your docs |
+| Domain knowledge | only the needed section | sections picked from the `📚 Domain Knowledge/` index attach to a work's plan and load when their task starts |
+
+- **External material never enters git.** Its paths, titles and index stay inside `.lantern/`.
+- **Read sections by address.** `lantern ref read "Privacy#Retention period"`
+- **Convert office & PDF files.** `lantern ref convert --apply` converts PDF, Word, PowerPoint and HWP into sectioned Markdown (and Excel/CSV into sheet/column/row cards) alongside the original, tagging conversion quality (e.g. scanned PDFs with no text). PDF conversion requires `pdftotext` (poppler).
+
+## Design principles, build mode, cross-tool review & design tools
+
+### Post-build cross-tool review (`build.review` · `build.review_tool`)
+After a build finishes, a **fresh-context reviewer** can check the diff against your plan and rules without inheriting the builder's conversation or blind spots. Set `build.review_tool` (`claude`, `codex` or `antigravity`) to review with a different AI tool than the one that wrote the code.
+
+```mermaid
+flowchart LR
+    B["Builder AI (e.g. Claude Code)"] --> P["lantern review pack (plan · rules · diff only)"]
+    P --> R["Independent Reviewer AI (sub-agent or Codex · Antigravity)"]
+    R --> V["Verdict parsed & logged · AI Retro"]
+```
+
+- Enabling `build.review: on` installs `.claude/agents/lantern-reviewer.md` for Claude Code; setting a different `build.review_tool` prints the exact fresh-context command (`claude -p`, `codex exec`, `agy --print`) via `lantern review pack`.
+- Verdicts are parsed directly from the reviewer's output by code — never paraphrased by the builder agent.
+
+### Design principles & code conventions
+Selects design principles and code conventions from curated tables based on the project type chosen in `/l-init` and measured codebase size (LOC and team size).
+
+- **Supported languages:** Python · TypeScript · Swift · Rust · Go (essentials go into `AGENTS.md`; full rationale goes into `Development Principles.md`).
+- **Monorepos & sub-projects (`lantern parts`):** when multiple subfolders have their own package file (`pyproject.toml`, `package.json`, …), each part gets its own `AGENTS.md` and CI checks, and hooks deliver folder-level rules to tools that don't load nested `AGENTS.md` natively (Codex · Antigravity).
+- **Brownfield-friendly:** existing lint and format configs are recorded, never overwritten. Existing projects start with warning-only CI lint and can switch to `build.ci_lint: block` once clean (skip heavy parts with `ci: false`).
+- **Scales with your codebase:** when the project crosses a size threshold, `lantern doctor` asks whether to step principles up a level. Set code comment language separately with `project.comment_language`.
+- **Commands:** `lantern principles show` · `lantern lint`
+
+### Build mode & evaluation
+- **Per-axis recommendations (`lantern build-mode suggest`)**: analyzes codebase size, active works, test coverage and past runs to recommend one axis at a time — **loop scope** (per-task check vs. auto-loop until acceptance tests pass, `--apply`), **task delegation** (`[P]` sub-agents) and **parallel works** (worktrees).
+- **AI evaluation (`lantern eval`)**: compares cost (time · tool calls) and quality (wrap-up format errors) across skills, models and settings. For Claude Code it also tracks MCP server and plugin calls/failures; record why each component was added on a component card (`lantern scaffold component`).
+
+### Design tools & screen verification
+- **Design System (`3. Current State/Rules/Design System.md`)**: captures shared colors, typography, spacing and components for UI projects (read by `/l-design` before mockups) and follows `DESIGN.md` if already present in the repo.
+- **Wireframes & visual diff**: supports Claude Design (drawing directly on a canvas in Claude Code) plus Figma and Canva via MCP. Import mockups with `lantern screen import` and highlight visual diffs with `lantern screen compare`.
+- **Browser checks**: `/l-build` opens built screens in the AI tool's browser to verify acceptance criteria, leaving "Waiting for a person" when it can't (`verify.browser`). Final visual sign-off against mockups is always your call.
+
+## Compared with other SDD tools
+
+| | [Spec Kit](https://github.com/github/spec-kit) | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 🏮 **LanternSpec** |
+|---|---|---|---|
+| Flow | constitution → specify → plan → tasks → implement → converge | explore → propose → apply → archive | idea → plan → design → tasks → build (+ learn · report) |
+| Documents | spec · plan · tasks per feature | proposal · requirements · design · tasks folder per change | 36 familiar document templates (plan, design, tasks, log …) |
+| When done | repeat implementation until converged | merge requirements into specs and archive | merge into Current State docs after approval, then archive |
+| Strengths | swap processes via extensions, presets and workflows; bug-fix and idea-assessment extensions | lightweight, no enforced phases, brownfield-first, cross-repo planning (beta) | Obsidian visualization (kanban · timeline), knowledge-base comparison (understanding · competency · tech debt), cross-tool review, automatic design principles |
+| AI tools | many coding agents | 30+ | Claude Code · Codex · Antigravity |
+| Install | Python 3.11+ · uv | single binary · npm · Homebrew | Python 3.12+ · uv |
+| Document language | English (README in several languages) | English | Korean · English |
 
 ## CLI at a glance
+
+Most commands are invoked automatically by skills. The ones you'll run directly in your terminal:
+
+```text
+setup & check   install [--language] [--tools] [--ci] · upgrade [--apply] · doctor · status
+visual & guard  obsidian plugins · hooks install · guard -- <tool> · docs-mode local|shared
+report & retro  report · eval · retro show <run-id> · scan · build-mode suggest · lint
+```
+
+<details>
+<summary><b>Full CLI command reference</b></summary>
 
 ```text
 setup      install [--language] [--tools] [--ci|--no-ci] [--pr-template] [--commit-template] · upgrade [--apply] · doctor · build-mode suggest · guard -- <tool>
 profile    profile show|docs|write|set · principles show|detect · parts [add|ignore] · enums list|rename · sections list|rename|off|on
 documents  scaffold init [--plan] | work | doc | idea | adr | component | meeting | custom · new-id · map · meta get|set
 checks     check [--changed] [--epic W-012] · check-pr · lint [--ci] · check-dbml · dbml render|from-sql|diff
-work       task next [--all]|start|done|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare
-           work branch|start|list|overlap|finish|archive|stage|flow · design approve · unit-log add · idea find|status
+work       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare
+           work branch|start|list|overlap|finish|archive|stage|flow · plan understand · design approve · loop start|attempt|finish|status · review pack|record|status · unit-log add · idea find|status
 learning   knowledge search|read|propose|write|areas|properties|setup · debt find|new|ask|resolve|promote|practice|known|status|list
 reports    report [--views] [--summary] · status · resume [--session] [--more] · scan [--tests] [--ci] · sync adopt · eval · retro add|note|judge|confirm|review|show · obsidian plugins
 templates  template list|show|lint|level|bump|outdated|diff|usage|new|migrate · legacy adopt [--apply]|todos · migrate openspec [--apply]
@@ -305,6 +387,8 @@ references ref list|check|index|read · tag|exclude|rules · terms|term|glossary
 git        hooks install|uninstall|status · docs-mode local|shared
 wrap-up    close <skill>
 ```
+
+</details>
 
 ## License
 
