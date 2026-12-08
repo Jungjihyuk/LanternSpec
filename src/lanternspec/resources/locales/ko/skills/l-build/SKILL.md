@@ -219,10 +219,10 @@ lantern retro note W-012-T03 --stuck "무엇에 막혔나" --solved "어떻게 �
    - **코드와 그 밖의 파일:** 스스로 풀지 않는다. `git merge --abort` 후 충돌한 파일을 사람에게 알린다.
 
    모두 처리했으면 `lantern check` → `git add <파일>` → `git commit --no-edit` → `lantern work finish W-012`를 다시 실행한다.
-4. 공통 마무리 + 맞추기 검사 + 보고 갱신:
+4. 맞추기 검사 + 보고 갱신 + 공통 마무리 (문서 커밋은 맨 끝 — 그 뒤에 문서를 고치면 커밋되지 않은 채 남는다):
    ```bash
-   lantern close l-build --work W-012
    lantern scan
    lantern report
+   lantern close l-build --work W-012 --commit   # 보관 폴더 · 아이디어 카드 · 현재 상태 반영까지 이 작업의 문서를 커밋한다
    ```
 5. 마지막 보고: 증거 요약(할 일 · 커밋 · 테스트 · AC) · 반영한 것 · `scan`에서 나온 어긋남 · 부채 후보 · 구현 중 남긴 아이디어 카드 · `finish`가 낸 `⚠` (다른 브랜치에도 합치라는 안내는 사람이 정한다. 스스로 합치지 않는다) · 다음 할 일.

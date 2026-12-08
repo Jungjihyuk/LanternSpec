@@ -1176,6 +1176,38 @@ def test_close_commits_a_works_documents_on_the_docs_branch_in_local_mode(repo):
     assert "W-001" not in repo.git("log", "--format=%s").stdout  # nothing lands in the code repository
 
 
+def test_close_commits_an_archived_works_documents_on_the_docs_branch(repo):
+    from lanternspec.core.project import git_version
+
+    if git_version(repo.root) < (2, 42, 0):
+        pytest.skip("git 2.42+ needed for worktree --orphan")
+    init_project(repo)
+    repo("docs-mode", "local")
+    repo("scaffold", "idea", "결제", "--status", "작업 중")
+    repo("scaffold", "work", "결제", "--idea", "IDEA-001")
+    repo("idea", "status", "IDEA-001", "작업 중", "--work", "W-001")
+    repo("scaffold", "work", "프로필")
+    d = docs(repo)
+    sh(d, "git", "add", "-A")
+    sh(d, "git", "commit", "-q", "-m", "docs: 시작 [lantern]")
+    current = next(d.glob("3. *"))
+    (current / "결제 메모.md").write_text("결제는 [[2. 작업/W-001 결제/설계|W-001]]에서 바뀌었다.\n", encoding="utf-8")
+    (current / "다른 메모.md").write_text("이 작업과 상관없는 메모\n", encoding="utf-8")
+    profile = next((d / "2. 작업").glob("W-002 *"))
+    (profile / "기획.md").write_text((profile / "기획.md").read_text(encoding="utf-8") + "\n다른 작업\n", encoding="utf-8")
+
+    repo("work", "archive", "W-001")
+    _, out = repo("close", "l-build", "--work", "W-001", "--commit", "--no-check")
+
+    assert "커밋 — docs: W-001 보관 [W-001]" in out
+    left = sh(d, "git", "-c", "core.quotepath=off", "status", "--porcelain", "--untracked-files=all").stdout
+    assert "W-001" not in left and "IDEA-001" not in left and "결제 메모" not in left
+    assert "W-002" in left and "다른 메모" in left  # another work's documents and unrelated ones stay
+    committed = sh(d, "git", "-c", "core.quotepath=off", "show", "--name-status", "--format=", "HEAD").stdout
+    assert "\t2. 작업/W-001 결제/기획.md\t2. 작업/보관/W-001 결제/기획.md" in committed  # the move, old place included
+    assert "\t1. 아이디어/완료/IDEA-001 결제.md" in committed
+
+
 def test_the_local_mode_docs_link_in_a_worktree_stays_out_of_git(local_repo):
     r = local_repo
     r("docs-mode", "local")

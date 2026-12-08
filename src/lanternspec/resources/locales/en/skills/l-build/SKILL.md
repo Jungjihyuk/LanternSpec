@@ -219,10 +219,10 @@ Otherwise, when it says every task is done:
    - **Code and anything else:** don't resolve it yourself. `git merge --abort` and tell the person which files conflicted.
 
    When all are handled: `lantern check` → `git add <files>` → `git commit --no-edit` → run `lantern work finish W-012` again.
-4. Common wrap-up + drift check + refresh the report:
+4. Drift check + refresh the report + common wrap-up (the documents commit comes last — documents changed after it stay uncommitted):
    ```bash
-   lantern close l-build --work W-012
    lantern scan
    lantern report
+   lantern close l-build --work W-012 --commit   # commits this work's documents, archive folder · idea cards · current-state updates included
    ```
 5. Final report: evidence summary (tasks · commits · tests · ACs) · what was applied · drift found by `scan` · debt candidates · idea cards left while building · any `⚠` from `finish` (a notice to merge into another branch too is the person's call; don't merge on your own) · the next task.

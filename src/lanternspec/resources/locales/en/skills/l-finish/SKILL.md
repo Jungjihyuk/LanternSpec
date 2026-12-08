@@ -66,15 +66,15 @@ lantern work finish W-001     # bring in the base branch → test (no merge)
 If `lantern work list` shows a branch of these works as "merged", delete it with `git branch -d <branch>` (a branch stays behind when cleaning up the worktree stops halfway). If it can't be deleted, put the command in the final report.
 ```bash
 lantern work archive W-001    # for each merged work, and each work list shows as "done"
-lantern close l-finish
 lantern scan
 lantern report
+lantern close l-finish --work W-001 --commit   # for each archived work — commits that work's documents (last)
 ```
 - `archive` postpones a work that a still-running work links to (`⏸`). It gets archived with the `/l-finish` of that work, so just give the reason in the final report.
 - If `archive` says it made a 🧠 understanding-debt card (the work was built by an automatic loop without being understood), gather this batch's cards before the final report, show them and **let the person pick which to pay back.** For a picked card, walk the person through that work's `<<file.design>>` and `<<file.record>>`, and once they say they follow it, mark it resolved with `lantern debt resolve D-007`; the rest stay in the ledger. This never stops the wrap-up.
 - If a postponed work must be cleaned up first (the running work takes long), ask the person and archive it with `--now`. Tell them it can conflict on merge if the running work edits the same paragraph.
 
-Commit the documents in one go (list every merged work ID in the commit message).
+`close --commit` commits the documents work by work (`docs: W-001 Archive [W-001]`). If the documents' `git status` (in their own folder when they live on a separate branch) still shows changes after that, say what they are in the final report.
 
 ## 4. Final report
 Works merged · works left and why · what was updated · drift found by `scan` · any `⚠` from `finish` · worktrees a person must delete in a terminal.

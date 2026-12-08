@@ -5,11 +5,11 @@ Works for every tool, with or without agent hooks.
 
 from __future__ import annotations
 
-from pathlib import Path
+from pathlib import Path, PurePosixPath
 
 from ..core import frontmatter
 from ..core.messages import msg
-from ..core.project import Project, git, git_out, read, today
+from ..core.project import Project, git, nfc, read, today
 
 # what each skill's commit is called, by the document role it writes
 COMMIT_DOC = {"l-plan": "plan", "l-design": "design", "l-task": "tasks", "l-adr": "adr"}
@@ -102,6 +102,8 @@ def close(
 def work_doc_paths(project: Project, work: str) -> list[Path]:
     """The documents a work owns: its folder, idea cards, the decision records its design lists, and the pages close refreshes.
 
+    An archived work's folder counts too, so the close after `lantern work archive` still finds it.
+
     Args:
         project: The project.
         work: The work, e.g. "W-012".
@@ -113,7 +115,7 @@ def work_doc_paths(project: Project, work: str) -> list[Path]:
         >>> [p.name for p in work_doc_paths(project, "W-012")]  # doctest: +SKIP
         ['W-012 로그인', 'IDEA-003 카톡 로그인.md', 'ADR-002 세션 방식.md', '개발문서 MOC.md']
     """
-    folder = project.find_work(work, include_archive=False)
+    folder = project.find_work(work)
     if folder is None:
         return []
     from ..work.ideas import linked_ideas
@@ -140,12 +142,76 @@ def _refreshed_pages(project: Project) -> list[Path]:
     ]
 
 
+def status_entries(porcelain_z: str) -> list[tuple[str, str]]:
+    r"""Split `git status --porcelain -z` output into (two-letter code, path) pairs.
+
+    Args:
+        porcelain_z: The raw output, entries separated by NUL; a rename's old path follows it as its own field.
+
+    Returns:
+        One pair per changed path; a staged rename (`git mv`) gives its new path and its old one as deleted.
+
+    Example:
+        >>> status_entries(" M MOC.md\0 D 2. 작업/W-019 뉴스/기록.md\0R  새.md\0옛.md\0?? 보관/W-019 뉴스/기록.md\0")
+        [(' M', 'MOC.md'), (' D', '2. 작업/W-019 뉴스/기록.md'), ('R ', '새.md'), ('D ', '옛.md'), ('??', '보관/W-019 뉴스/기록.md')]
+    """
+    fields = porcelain_z.split("\0")
+    out: list[tuple[str, str]] = []
+    i = 0
+    while i < len(fields):
+        entry = fields[i]
+        i += 1
+        if len(entry) < 4:
+            continue
+        code = entry[:2]
+        out.append((code, nfc(entry[3:])))
+        if "R" in code or "C" in code:  # the old path follows as its own field
+            if "R" in code and i < len(fields):
+                out.append(("D ", nfc(fields[i])))
+            i += 1
+    return out
+
+
+def moved_away(entries: list[tuple[str, str]], names: set[str]) -> list[str]:
+    """The deleted paths left behind where a work folder or idea card used to be before it moved.
+
+    Args:
+        entries: `git status` pairs (`status_entries`).
+        names: Names of the folders and cards that may have moved, e.g. {"W-019 뉴스", "IDEA-027 소스.md"}.
+
+    Returns:
+        The deleted paths with one of those names in them.
+
+    Example:
+        >>> entries = [(" D", "2. 작업/W-019 뉴스/기록.md"), (" D", "2. 작업/W-020 알림/기록.md"), (" M", "2. 작업/W-019 뉴스/x.md")]
+        >>> moved_away(entries, {"W-019 뉴스"})
+        ['2. 작업/W-019 뉴스/기록.md']
+    """
+    return [rel for code, rel in entries if "D" in code and names & set(PurePosixPath(rel).parts)]
+
+
+def _links_to(project: Project, path: Path, folder: Path) -> bool:
+    """Whether a changed document outside other works' folders links into this work's folder."""
+    if path.suffix != ".md" or not path.is_file():
+        return False
+    if any(w != folder and path.is_relative_to(w) for w in project.work_dirs(include_archive=True)):
+        return False  # another work's documents are its own to commit
+    text = nfc(read(path))
+    name = nfc(folder.name)
+    return name in text or name.replace(" ", "%20") in text
+
+
 def commit_work_docs(project: Project, skill: str, work: str | None) -> str:
     """Commit only the documents a work owns, leaving everything else as it is.
 
     Other works' documents, editor settings and code stay out, so a session running in
     parallel with others never commits their files. In local mode the commit goes to the
     documents branch. With lantern.yaml `docs.commit: manual` nothing is committed.
+
+    What finishing a work changes goes along too: after `lantern work archive` the folder's
+    new place and the files gone from the old one, idea cards moved to their status folder,
+    and changed documents outside other works that link into the work (current-state
+    documents, debt cards, rewritten links). That commit is called after the archive folder.
 
     Args:
         project: The project.
@@ -163,19 +229,35 @@ def commit_work_docs(project: Project, skill: str, work: str | None) -> str:
         return msg("ℹ --commit needs --work, so nothing was committed")
     wid = work.upper()
     cwd = project.docs_git_cwd()
+    folder = project.find_work(wid)
     paths = work_doc_paths(project, wid)
-    rels = [p.relative_to(cwd).as_posix() for p in paths]
+    r = git(["status", "--porcelain", "-z", "--untracked-files=all"], cwd)
+    entries = status_entries(r.stdout) if r.returncode == 0 else []
+    owned = [p.relative_to(cwd).as_posix() for p in paths]
     # the pages close refreshes on every run go along with the work's own changes, never in a commit of their own
     refreshed = {p.resolve() for p in _refreshed_pages(project)}
-    own = [p.relative_to(cwd).as_posix() for p in paths if p.resolve() not in refreshed]
-    changed = git_out(["status", "--porcelain", "--untracked-files=all", "--", *own], cwd) if own else ""
+    extra: list[str] = []
+    if folder is not None:
+        movable = {nfc(folder.name)} | {nfc(p.name) for p in paths if p.is_file()}
+        extra = moved_away(entries, movable)
+        extra += [
+            rel
+            for code, rel in entries
+            if "D" not in code and (cwd / rel).resolve() not in refreshed and _links_to(project, cwd / rel, folder)
+        ]
+    own = [p.relative_to(cwd).as_posix() for p in paths if p.resolve() not in refreshed] + extra
+    changed = [rel for _, rel in entries if any(rel == o or rel.startswith(o + "/") for o in own)]
     if not changed:
         return msg("ℹ Nothing to commit for {work}", work=wid)
+    rels = list(dict.fromkeys(owned + extra))
     if project.profile.get("docs.commit") == "manual":
         return msg("ℹ docs.commit: manual — documents to commit: {items}", items=", ".join(rels))
     role = COMMIT_DOC.get(skill)
-    message = f"docs: {wid} {project.names.doc(role) if role else skill} [{wid}]"
-    r = git(["add", "--", *rels], cwd)
+    archived = folder is not None and folder.parent == project.folder("archive")
+    label = project.names.doc(role) if role else nfc(project.folder("archive").name) if archived else skill
+    message = f"docs: {wid} {label} [{wid}]"
+    staged_away = {rel for code, rel in entries if code[0] == "D"}  # moved with git mv: already out of the index, nothing to add
+    r = git(["add", "--", *[rel for rel in rels if rel not in staged_away]], cwd)
     if r.returncode == 0:
         r = git(["commit", "-m", message, "--", *rels], cwd)
     if r.returncode != 0:
