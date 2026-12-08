@@ -32,14 +32,14 @@ Open the `docs/` folder as an Obsidian vault and your project's flow, schedule a
 - **Five-stage flow board** — Plan → Design → Tasks → Build → Done. Click any card to inspect its task table in a read-only modal.
 - **Live AI visibility** — cards in Build highlight which task is running right now and which model is on it (`claude-opus-4-6`, `gpt-5.3-codex`, etc.).
 - **Human gates stand out** — red badges flag designs awaiting approval; amber badges flag open questions and manual checks so bottlenecks are impossible to miss.
-- **Compact Done column** — shows recent work durations as inline bars and automatically folds older days into one-line summaries (`12/3 · 3 works · 1 h 35 min ▸`).
+- **Compact Done column** — shows recent work durations as inline bars and keeps only four finished works open (a fuller day gets an `N more ▸` line), and folds earlier days into one-line summaries (`12/3 · 3 works · 1 h 35 min ▸`).
 
 ### 2. Timeline (`Lantern Timeline`) — stage bars, actual durations & drag-to-plan
 
 <img src="https://raw.githubusercontent.com/Jungjihyuk/LanternSpec/main/assets/Obsidian_Timeline.png" alt="Obsidian Lantern Timeline — colored stage bars per work, striped active bars, dependency arrows, folded idle gaps, and a right-hand No date yet tray with draggable size chips." width="100%">
 
 - **Stage bars and real time** — each work row shows when planning, design, task breakdown and build took place. Completed tasks show actual duration; active tasks render as striped bars extending to the vertical "now" line.
-- **Fine-grained scale & folded idle gaps** — automatically scales to 5m–1h columns so fast AI bursts still read like a clear staircase, while idle gaps collapse into hatched strips (`⋯ 15 h ⋯`).
+- **Fine-grained scale & folded idle gaps** — automatically scales to 5m–1h columns so fast AI bursts still read like a clear staircase, while idle gaps collapse into hatched strips (`⋯ 15 h ⋯`). Works that finished before the visible days fold into one `N earlier works ▸` row, so the chart doesn't grow taller as works pile up.
 - **Dependencies & drag-to-plan** — `[after::]` prerequisites appear as curved arrows. Undated tasks wait with their size (`T05 · 1h`) in the right-hand **No date yet** column — drag one onto a slot or resize its ends to write `[planned::]` and `[due::]` directly back into `Tasks.md`.
 
 ### 3. Status Report & Debt Status — 3-line summary and 🧠 Understanding · 🛠 Competency · 🧱 Technical debt

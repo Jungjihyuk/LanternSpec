@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` · `/l-finish` skills, the Obsidian kanban and timeline plugins, and the document styles)
+
+### Added
+- **Earlier works fold on the timeline** — works that finished before the visible days fold into one "N earlier works ▸" row at the top, which opens on a click. It is worked out again once scrolling stops, so going back in time brings those works back
+
+### Changed
+- **Kanban Done column shows four rows** — only four finished works show at first. A day with more than four shows four and an "N more ▸" line that opens the whole day; earlier days fold into one line of date · count · time worked
+- **Non-zero debt counts stand out** — open debt counts are bold in the debt status, and in Obsidian table headers are tinted and non-zero cells highlighted. The kind column of the open debt card table gets its icon
+
+### Fixed
+- **Documents left uncommitted after a work wrapped up** — `/l-build` and `/l-finish` archived a work without committing its documents, so `lantern upgrade --apply` stopped on uncommitted changes. Now `lantern close … --commit` runs last and commits the work moved to the archive, the files gone from its old place, idea cards moved to their status folder, and the documents that link into it (current state · debt cards) together (`docs: W-012 Archive [W-012]`). The same holds when documents live on their own branch (`docs-local`)
+
 ## [0.6.0] - 2026-12-06
 
 **How to move:** commit your docs, then run `lantern upgrade --apply` — idea cards move into status folders (one commit), `In Work` is renamed `In Progress`, and ideas whose works already finished become `Done`. Links to `1. Ideas/IDEA-…` paths from outside docs are not rewritten.
