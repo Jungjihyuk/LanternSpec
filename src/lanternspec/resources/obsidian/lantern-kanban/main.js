@@ -212,7 +212,8 @@ class Board extends MarkdownRenderChild {
         if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / longest) * 48)}px`;
       }
       if (shown.length < dayWorks.length) {
-        const more = make(list, "lk-day-more", fill(labels.more, { n: dayWorks.length - shown.length }));
+        // a report written before this label existed has none: the plugin can be newer than the report
+        const more = make(list, "lk-day-more", fill(labels.more ?? "+{n} ▸", { n: dayWorks.length - shown.length }));
         more.addEventListener("click", () => {
           this.dayOpen.set(day, true);
           this.draw();
