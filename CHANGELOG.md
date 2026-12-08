@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the Obsidian kanban plugin; run `lantern report` once afterwards to bring in the new labels)
+
+### Added
+- **Period grouping in the kanban Done column** — finished works are grouped in larger units the longer ago they finished: days for the last 7 days, weeks up to a month, months up to three months, quarters up to a year, and years before that. Clicking a line opens it one unit finer, and opened periods are joined by tree lines
+- **Pick the Done column's unit** — choose one of `Auto · Day · Week · Month · Quarter · Year` above the Done column to group by that unit only; the choice is remembered per vault
+
+### Changed
+- **Period lines replace the "N works from before" line** — older works show up as period lines too. The number in the Done column header now counts every finished work
+
+### Fixed
+- **Kanban showing raw JSON after upgrading to 0.6.1** — until the report was regenerated, the new plugin lacked a label it needed and couldn't draw the board. It now falls back to a default label
+- **Closing an open day opened other days** — closing one day now leaves the others as they are
+
 ## [0.6.1] - 2026-12-08
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` · `/l-finish` skills, the Obsidian kanban and timeline plugins, and the document styles)
