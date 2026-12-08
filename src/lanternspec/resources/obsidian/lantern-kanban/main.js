@@ -6,7 +6,7 @@ const { MarkdownRenderChild, Modal, Plugin } = require("obsidian");
 const BEFORE = ["plan", "design", "tasks"]; // the stages shown under "not started"
 const COLUMNS = [...BEFORE, "build", "done"];
 const MS_PER_DAY = 86400000;
-const DONE_ROWS = 8; // finished works shown open at first; days past it fold into one summary line each
+const DONE_ROWS = 4; // finished works shown at first; the rest of a day folds into "n more", later days into one summary line each
 
 function make(parent, className, text) {
   const el = document.createElement("div");
@@ -174,8 +174,8 @@ class Board extends MarkdownRenderChild {
     for (const [kind, text] of flags(work, labels)) make(card, `lk-flag lk-flag-${kind}`, text);
   }
 
-  // Finished works, one group per day. Whole days stay open while they fit in DONE_ROWS (the newest always);
-  // every later day folds into one line — date · count · time worked — that opens on a click.
+  // Finished works, one group per day, newest first, DONE_ROWS rows in all: a day that doesn't fit shows what does
+  // and one "n more" line; every later day folds into one line — date · count · time worked. A click opens a day whole.
   doneList(parent, works) {
     const { labels } = this.data;
     const list = make(parent, "lk-done");
@@ -185,12 +185,12 @@ class Board extends MarkdownRenderChild {
       if (!days.length || days[days.length - 1].day !== work.finished) days.push({ day: work.finished, works: [] });
       days[days.length - 1].works.push(work);
     }
-    let rows = 0;
-    let fits = true;
+    let left = DONE_ROWS;
     for (const { day, works: dayWorks } of days) {
-      fits = fits && (rows === 0 || rows + dayWorks.length <= DONE_ROWS);
-      rows += dayWorks.length;
-      const open = this.dayOpen.get(day) ?? fits;
+      const clicked = this.dayOpen.get(day);
+      const open = clicked ?? left > 0;
+      const shown = clicked ? dayWorks : dayWorks.slice(0, Math.max(left, 0));
+      if (open) left -= shown.length;
       const head = make(list, open ? "lk-day" : "lk-day lk-day-shut", day ? dateLabel(day, labels) : "");
       if (!open) {
         const worked = dayWorks.reduce((sum, w) => sum + (w.worked || 0), 0);
@@ -202,7 +202,7 @@ class Board extends MarkdownRenderChild {
         this.draw();
       });
       if (!open) continue;
-      for (const work of dayWorks) {
+      for (const work of shown) {
         const row = make(list, "lk-row");
         row.addEventListener("click", () => this.open(work));
         make(row, "lk-id", work.id);
@@ -210,6 +210,13 @@ class Board extends MarkdownRenderChild {
         const time = make(row, "lk-time", work.under_minute ? labels.under_minute : work.worked ? duration(work.worked, labels) : "");
         // time worked, as a short bar against the longest in the list
         if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / longest) * 48)}px`;
+      }
+      if (shown.length < dayWorks.length) {
+        const more = make(list, "lk-day-more", fill(labels.more, { n: dayWorks.length - shown.length }));
+        more.addEventListener("click", () => {
+          this.dayOpen.set(day, true);
+          this.draw();
+        });
       }
     }
   }
