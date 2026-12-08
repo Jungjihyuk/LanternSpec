@@ -80,6 +80,17 @@
 /* a folded day: a hollow dot and one summary line */
 .lk-day-shut::before { background: var(--background-primary); border: 2px solid var(--lk-done); box-sizing: border-box; }
 .lk-day-sum { display: inline; margin-left: 4px; font-weight: 400; }
+/* the periods inside an opened one, drawn as a tree: set in, smaller dots, each joined to the parent's line by a branch.
+   --v is where the parent's dot sits, measured from a child's left edge; the last child's line stops at its branch */
+.lk-sub { padding-left: 14px; --v: -23px; }
+.lk-sub .lk-sub { --v: -20px; }
+.lk-sub > .lk-node { position: relative; }
+.lk-sub > .lk-node::before { content: ""; position: absolute; left: calc(var(--v) - 1px); top: 0; bottom: 0; width: 2px;
+  background: color-mix(in srgb, var(--lk-done) 25%, transparent); }
+.lk-sub > .lk-node:last-child::before { bottom: auto; height: 18px; }
+.lk-sub > .lk-node > .lk-day::before { left: -10px; top: 13px; width: 8px; height: 8px; }
+.lk-sub > .lk-node > .lk-day::after { content: ""; position: absolute; left: var(--v); top: 16px; width: calc(-10px - var(--v)); height: 2px;
+  background: color-mix(in srgb, var(--lk-done) 25%, transparent); }
 .lk-row { display: grid; grid-template-columns: 40px 1fr 38px; gap: 6px; align-items: center; padding: 5px 6px; margin-bottom: 2px; border-radius: 6px; cursor: pointer; }
 .lk-row:hover { background: color-mix(in srgb, var(--lk-done) 10%, transparent); }
 .lk-row-title { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
@@ -87,8 +98,12 @@
 .lk-time-bar { height: 3px; border-radius: 2px; background: color-mix(in srgb, var(--lk-done) 60%, transparent); }
 .lk-day-more { font-size: 11px; color: var(--text-muted); padding: 2px 6px 4px 52px; cursor: pointer; }
 .lk-day-more:hover { color: var(--text-normal); }
-.lk-more, .lk-hold { font-size: 12px; color: var(--text-muted); padding: 8px 6px 2px; cursor: pointer; }
-.lk-more:hover, .lk-hold:hover { color: var(--text-normal); }
+.lk-hold { font-size: 12px; color: var(--text-muted); padding: 8px 6px 2px; cursor: pointer; }
+.lk-hold:hover { color: var(--text-normal); }
+.lk-units { display: flex; flex-wrap: wrap; gap: 2px; margin: 2px 0 4px; }
+.lk-unit { font-size: 10px; color: var(--text-muted); padding: 1px 6px; border-radius: 8px; cursor: pointer; }
+.lk-unit:hover { color: var(--text-normal); }
+.lk-unit-on { color: var(--text-normal); background: color-mix(in srgb, var(--lk-done) 18%, transparent); }
 .lk-hold { margin-top: 8px; border-top: 1px dashed var(--background-modifier-border); color: var(--text-faint); }
 .lk-error { color: var(--text-error); }
 

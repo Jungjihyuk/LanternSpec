@@ -1668,8 +1668,17 @@
 "Done in the last 2 weeks": {ko: "최근 2주 완료"}
 "approval · /l-task": {ko: "승인 · /l-task"}
 "wrap-up · /l-finish": {ko: "마무리 · /l-finish"}
-"last 2 weeks · time worked": {ko: "최근 2주 · 작업 시간"}
-"{{n}} works from before ▸": {ko: "2주 전 작업 {{n}}개 ▸"}
+"by finish date · time worked": {ko: "끝난 때 · 작업 시간"}
+"Auto": {ko: "자동"}
+"Day": {ko: "일"}
+"Week": {ko: "주"}
+"Month": {ko: "월"}
+"Quarter": {ko: "분기"}
+"Year": {ko: "년"}
+"{{from}} – {{to}}": {ko: "{{from}} – {{to}}"}
+"{{y}}/{{m}}": {ko: "{{y}}년 {{m}}월"}
+"Q{{q}} {{y}}": {ko: "{{y}}년 {{q}}분기"}
+"{{y}}": {ko: "{{y}}년"}
 "{{n}} works": {ko: "{{n}}개"}
 "{{n}} more ▸": {ko: "{{n}}개 더 ▸"}
 "{{n}} earlier works": {ko: "이전 작업 {{n}}개"}

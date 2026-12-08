@@ -1,12 +1,30 @@
 // Draws a `lantern-kanban` code block: the JSON that `lantern report` writes (report/views.py).
 // Which stage a work is at and what its tasks are is decided there. This file only draws them, and reads nothing else
 // in the vault and writes nothing: stages move by the skills and their approvals, tasks are checked off by /l-build.
+// The one thing it keeps is how the done column is grouped, in Obsidian's local storage for this vault.
 const { MarkdownRenderChild, Modal, Plugin } = require("obsidian");
 
 const BEFORE = ["plan", "design", "tasks"]; // the stages shown under "not started"
 const COLUMNS = [...BEFORE, "build", "done"];
 const MS_PER_DAY = 86400000;
-const DONE_ROWS = 4; // finished works shown at first; the rest of a day folds into "n more", later days into one summary line each
+const DONE_ROWS = 4; // finished works shown at first; the rest folds into "n more" and into one summary line per period
+const UNITS = ["day", "week", "month", "quarter", "year"]; // the periods the done column groups by, smallest first
+const AUTO_UNITS = [[7, "day"], [31, "week"], [92, "month"], [365, "quarter"]]; // by days ago: the further back, the larger
+const UNIT_KEY = "lantern-kanban-done-unit";
+// labels a report written by an older lantern lacks: the plugin can be newer than the report it draws
+const DEFAULTS = {
+  more: "+{n} ▸",
+  group_auto: "Auto",
+  group_day: "Day",
+  group_week: "Week",
+  group_month: "Month",
+  group_quarter: "Quarter",
+  group_year: "Year",
+  range: "{from} – {to}",
+  month: "{y}/{m}",
+  quarter: "Q{q} {y}",
+  year: "{y}",
+};
 
 function make(parent, className, text) {
   const el = document.createElement("div");
@@ -32,7 +50,35 @@ const dayNumber = (text) => {
   const [y, m, d] = text.slice(0, 10).split("-").map(Number);
   return Date.UTC(y, m - 1, d) / MS_PER_DAY;
 };
-const dateLabel = (text, labels) => fill(labels.date, { m: Number(text.slice(5, 7)), d: Number(text.slice(8, 10)) });
+const label = (labels, key) => labels[key] ?? DEFAULTS[key];
+
+// The period a day falls in, as a key and the words to show: day → "12/8", week (Monday first) → "12/1 – 12/7",
+// month → "2026/12", quarter → "Q4 2026", year → "2026". A day or week of another year says the year too.
+function period(n, unit, labels, thisYear) {
+  const ymd = (day) => {
+    const date = new Date(day * MS_PER_DAY);
+    return { y: date.getUTCFullYear(), m: date.getUTCMonth() + 1, d: date.getUTCDate() };
+  };
+  const dayText = (day) => {
+    const { y, m, d } = ymd(day);
+    const text = fill(labels.date, { m, d });
+    return y === thisYear ? text : `${fill(label(labels, "year"), { y })} ${text}`;
+  };
+  const { y, m } = ymd(n);
+  if (unit === "day") return { key: n, text: dayText(n) };
+  if (unit === "week") {
+    const start = n - ((n + 3) % 7); // day 0 (1970-01-01) was a Thursday
+    return { key: start, text: fill(label(labels, "range"), { from: dayText(start), to: dayText(start + 6) }) };
+  }
+  if (unit === "month") return { key: `${y}-${m}`, text: fill(label(labels, "month"), { y, m }) };
+  if (unit === "quarter") {
+    const q = Math.ceil(m / 3);
+    return { key: `${y}-${q}`, text: fill(label(labels, "quarter"), { y, q }) };
+  }
+  return { key: y, text: fill(label(labels, "year"), { y }) };
+}
+
+const autoUnit = (daysAgo) => (AUTO_UNITS.find(([days]) => daysAgo < days) || [0, "year"])[1];
 
 // What a work waits on, if anything: a person (approval or a check) or an answer.
 // "gate" stops the whole work until a person acts (red); a check or an answer holds back only a part of it (orange).
@@ -125,9 +171,10 @@ class Board extends MarkdownRenderChild {
     this.el = el;
     this.data = data;
     this.app = app;
-    this.showOlder = false;
     this.showHold = false;
-    this.dayOpen = new Map(); // day → open or shut, as a person clicked it (overrides the row budget)
+    this.dayOpen = new Map(); // period → open or shut, as a person clicked it (overrides the row budget)
+    const saved = app?.loadLocalStorage?.(UNIT_KEY);
+    this.unit = UNITS.includes(saved) ? saved : "auto"; // auto: days for the last week, then weeks, months, quarters, years
   }
 
   onload() {
@@ -174,51 +221,90 @@ class Board extends MarkdownRenderChild {
     for (const [kind, text] of flags(work, labels)) make(card, `lk-flag lk-flag-${kind}`, text);
   }
 
-  // Finished works, one group per day, newest first, DONE_ROWS rows in all: a day that doesn't fit shows what does
-  // and one "n more" line; every later day folds into one line — date · count · time worked. A click opens a day whole.
+  // Finished works, newest first, grouped by period: the chosen unit, or in auto a larger one the further back they are.
+  // DONE_ROWS rows in all are open at first; a period that doesn't fit shows what does and one "n more" line, and every
+  // later period folds into one line — period · count · time worked. A click opens a period one unit finer, a day whole.
+  // Which periods start open never depends on clicks: shutting one leaves the others as they are.
   doneList(parent, works) {
-    const { labels } = this.data;
-    const list = make(parent, "lk-done");
+    const today = dayNumber(this.data.today);
+    const unitOf = this.unit === "auto" ? (w) => (w.finished ? autoUnit(today - dayNumber(w.finished)) : "day") : () => this.unit;
     const longest = Math.max(1, ...works.map((w) => w.worked));
-    const days = [];
+    this.periods(make(parent, "lk-done"), this.group(works, unitOf), { left: DONE_ROWS, longest });
+  }
+
+  // Works in a row that fall in the same period, one group each: { id, unit, text, works }.
+  group(works, unitOf) {
+    const { labels } = this.data;
+    const thisYear = Number(this.data.today.slice(0, 4));
+    const groups = [];
     for (const work of works) {
-      if (!days.length || days[days.length - 1].day !== work.finished) days.push({ day: work.finished, works: [] });
-      days[days.length - 1].works.push(work);
+      const unit = unitOf(work);
+      const { key, text } = work.finished ? period(dayNumber(work.finished), unit, labels, thisYear) : { key: "", text: "" };
+      const id = `${unit}:${key}`;
+      if (!groups.length || groups[groups.length - 1].id !== id) groups.push({ id, unit, text, works: [] });
+      groups[groups.length - 1].works.push(work);
     }
-    let left = DONE_ROWS;
-    for (const { day, works: dayWorks } of days) {
-      const clicked = this.dayOpen.get(day);
-      const open = clicked ?? left > 0;
-      const shown = clicked ? dayWorks : dayWorks.slice(0, Math.max(left, 0));
-      if (open) left -= shown.length;
-      const head = make(list, open ? "lk-day" : "lk-day lk-day-shut", day ? dateLabel(day, labels) : "");
+    return groups;
+  }
+
+  // Each period is a node holding its line, its works and, opened, a box of its smaller periods: the levels read as a tree,
+  // each node joined to its parent's line by a short branch (styles.css draws the lines).
+  periods(list, groups, budget) {
+    const { labels } = this.data;
+    for (const { id, unit, text, works } of groups) {
+      const clicked = this.dayOpen.get(id);
+      const rows = Math.min(Math.max(budget.left, 0), works.length); // rows this period shows before any click
+      budget.left -= rows;
+      const open = clicked ?? rows > 0;
+      const node = make(list, "lk-node");
+      const head = make(node, open ? "lk-day" : "lk-day lk-day-shut", text);
       if (!open) {
-        const worked = dayWorks.reduce((sum, w) => sum + (w.worked || 0), 0);
-        const summary = [fill(labels.works, { n: dayWorks.length }), worked && duration(worked, labels)].filter(Boolean).join(" · ");
+        const worked = works.reduce((sum, w) => sum + (w.worked || 0), 0);
+        const summary = [fill(labels.works, { n: works.length }), worked && duration(worked, labels)].filter(Boolean).join(" · ");
         make(head, "lk-day-sum", `· ${summary} ▸`);
       }
       head.addEventListener("click", () => {
-        this.dayOpen.set(day, !open);
+        this.dayOpen.set(id, !open);
         this.draw();
       });
       if (!open) continue;
+      if (unit !== "day") {
+        const finer = UNITS[UNITS.indexOf(unit) - 1];
+        this.periods(make(node, "lk-sub"), this.group(works, () => finer), { left: rows, longest: budget.longest });
+        continue;
+      }
+      const shown = clicked ? works : works.slice(0, rows);
       for (const work of shown) {
-        const row = make(list, "lk-row");
+        const row = make(node, "lk-row");
         row.addEventListener("click", () => this.open(work));
         make(row, "lk-id", work.id);
         make(row, "lk-row-title", work.name).title = work.name;
         const time = make(row, "lk-time", work.under_minute ? labels.under_minute : work.worked ? duration(work.worked, labels) : "");
         // time worked, as a short bar against the longest in the list
-        if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / longest) * 48)}px`;
+        if (work.worked) make(time, "lk-time-bar").style.width = `${Math.max(4, (work.worked / budget.longest) * 48)}px`;
       }
-      if (shown.length < dayWorks.length) {
-        // a report written before this label existed has none: the plugin can be newer than the report
-        const more = make(list, "lk-day-more", fill(labels.more ?? "+{n} ▸", { n: dayWorks.length - shown.length }));
+      if (shown.length < works.length) {
+        const more = make(node, "lk-day-more", fill(label(labels, "more"), { n: works.length - shown.length }));
         more.addEventListener("click", () => {
-          this.dayOpen.set(day, true);
+          this.dayOpen.set(id, true);
           this.draw();
         });
       }
+    }
+  }
+
+  // The units a person can group the done column by; the choice is kept for this vault.
+  unitPicker(parent) {
+    const { labels } = this.data;
+    const picker = make(parent, "lk-units");
+    for (const unit of ["auto", ...UNITS]) {
+      const chip = make(picker, unit === this.unit ? "lk-unit lk-unit-on" : "lk-unit", label(labels, `group_${unit}`));
+      chip.addEventListener("click", () => {
+        this.unit = unit;
+        this.dayOpen.clear();
+        this.app?.saveLocalStorage?.(UNIT_KEY, unit === "auto" ? null : unit);
+        this.draw();
+      });
     }
   }
 
@@ -228,7 +314,6 @@ class Board extends MarkdownRenderChild {
     const byStage = (role) => works.filter((w) => w.stage === role);
     const done = byStage("done").sort((a, b) => (a.finished < b.finished ? 1 : -1));
     const recent = done.filter((w) => w.finished && today - dayNumber(w.finished) < this.data.recent_days);
-    const older = done.filter((w) => !recent.includes(w));
     const active = works.filter((w) => BEFORE.includes(w.stage) || w.stage === "build");
     const stops = (w) => flags(w, labels).some(([kind]) => kind === "gate");
     const waiting = active.filter((w) => stops(w) || flags(w, labels).some(([kind]) => kind === "wait")).length;
@@ -269,17 +354,12 @@ class Board extends MarkdownRenderChild {
       const head = make(col, "lk-col-head");
       make(head, "lk-ico", stage.icon);
       make(head, "lk-col-name", stage.name);
-      make(head, "lk-n", String(role === "done" ? recent.length : byStage(role).length));
+      make(head, "lk-n", String(role === "done" ? done.length : byStage(role).length));
       make(col, "lk-next", role === "done" ? labels.done_hint : `→ ${labels[`next_${role}`]}`);
       if (role === "done") {
-        if (recent.length) this.doneList(col, recent);
-        if (older.length) {
-          const more = make(col, "lk-more", this.showOlder ? "" : fill(labels.older, { n: older.length }));
-          more.addEventListener("click", () => {
-            this.showOlder = !this.showOlder;
-            this.draw();
-          });
-          if (this.showOlder) this.doneList(col, older);
+        if (done.length) {
+          this.unitPicker(col);
+          this.doneList(col, done);
         }
         const hold = byStage("on_hold");
         const holdStage = stages.find((s) => s.role === "on_hold");
