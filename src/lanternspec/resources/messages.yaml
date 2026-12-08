@@ -1672,6 +1672,7 @@
 "{{n}} works from before ▸": {ko: "2주 전 작업 {{n}}개 ▸"}
 "{{n}} works": {ko: "{{n}}개"}
 "{{n}} more ▸": {ko: "{{n}}개 더 ▸"}
+"{{n}} earlier works": {ko: "이전 작업 {{n}}개"}
 "{{n}} need an answer": {ko: "확인 필요 {{n}}"}
 "design awaiting approval": {ko: "설계 승인 대기"}
 "{{n}} waiting for a person": {ko: "사람 확인 대기 {{n}}"}

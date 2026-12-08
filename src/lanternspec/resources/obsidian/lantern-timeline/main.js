@@ -92,6 +92,17 @@ const timedStages = (work) => (work.stages || []).filter((s) => TIMED_STAGES.inc
 const stageSpan = (stage) => [minuteOf(stage.start), Math.max(minuteOf(stage.end), minuteOf(stage.start) + 1)];
 // Every stretch of time the chart has to show: the tasks' and the timed stages'.
 const activeSpans = (works) => [...datedTasks(works).map(span), ...works.flatMap(timedStages).map(stageSpan)];
+// Where a finished work's bars end: a work with a task still to do, or nothing on the axis, has none.
+const finishedEnd = (work) => {
+  if (!work.tasks.length || work.tasks.some((task) => task.state !== "done")) return null;
+  const ends = [...work.tasks.filter(dated).map(span), ...timedStages(work).map(stageSpan)].map((s) => s[1]);
+  return ends.length ? Math.max(...ends) : null;
+};
+// The finished works whose bars all end before `minute`: they fold into one "earlier works" row.
+const pastWorks = (works, minute) => works.filter((work) => {
+  const end = finishedEnd(work);
+  return end !== null && end <= minute;
+});
 // The whole days a bar covers, which is what dragging moves.
 const barDays = (task) => {
   const [from, to] = span(task);
@@ -471,6 +482,7 @@ class Timeline extends MarkdownRenderChild {
     this.app = app;
     this.sourcePath = sourcePath;
     this.folds = new Map();
+    this.showPast = false; // the finished works left of the visible days, folded into one row until it is clicked
     this.files = new Map(data.works.map((work) => [work.file, work]));
     for (const work of data.works) for (const task of work.tasks) task.fullId = `${work.id}-${task.id}`;
     // works in progress start open; when all are finished, the latest one with tasks does
@@ -879,6 +891,20 @@ class Timeline extends MarkdownRenderChild {
     }
   }
 
+  // The "earlier works" row: how many finished works end left of the visible days; a click shows or folds them.
+  drawPast(body, count) {
+    const row = make(body, "lt-row lt-work lt-past");
+    const name = make(row, "lt-name");
+    make(name, "lt-fold", this.showPast ? "▾" : "▸");
+    make(name, "lt-work-name", this.data.labels.past.replace("{n}", count));
+    name.addEventListener("click", () => {
+      this.showPast = !this.showPast;
+      this.draw();
+    });
+    make(row, "lt-track");
+    this.trayCell(row);
+  }
+
   draw() {
     if (this.dragging) return;
     const old = this.scroller;
@@ -929,8 +955,21 @@ class Timeline extends MarkdownRenderChild {
         this.draw();
       });
     }
+    // where the chart will open: the day kept from before, else today's (a day chart) or the open works' start
+    const visible = Math.max((this.el.clientWidth || 700) - NAME_WIDTH - this.trayWidth, 0);
+    const now = isDays(scale) ? today * MIN_PER_DAY + MIN_PER_DAY / 2 : nowMinute();
+    const nowX = xOf(scale, now);
+    const startX = old ? xOf(scale, scrollMinute) : Math.max(0, isDays(scale) ? nowX - visible / 2 : xOf(scale, this.openStart()) - 2 * DAY_WIDTH);
+    // a report written by an older version has no label for the folded row, so nothing folds
+    const past = data.labels.past ? pastWorks(data.works, minuteAt(scale, startX)) : [];
+    this.pastIds = past.map((work) => work.id).join(" ");
     this.shown = [];
+    if (past.length) {
+      this.drawPast(body, past.length);
+      this.shown.push({});
+    }
     for (const work of data.works) {
+      if (past.includes(work) && !this.showPast) continue;
       this.shown.push({}, ...this.drawWork(body, work, scale)); // the work's own row, then its open tasks
     }
     this.svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -946,23 +985,29 @@ class Timeline extends MarkdownRenderChild {
       strip.style.width = `${piece.width}px`;
       strip.title = duration(piece.to - piece.from, data.labels);
     }
-    const now = isDays(scale) ? today * MIN_PER_DAY + MIN_PER_DAY / 2 : nowMinute();
-    const nowX = xOf(scale, now);
     if (nowX >= 0 && nowX <= trackWidth) make(body, "lt-today").style.left = `${NAME_WIDTH + nowX}px`;
 
     this.el.replaceChildren(root);
     this.scroller = scroller;
     const showDay = this.drawDateNav(root, scroller, scale);
     const scroll = () => {
-      const visible = Math.max(scroller.clientWidth - NAME_WIDTH, 0);
-      const start = isDays(scale) ? nowX - visible / 2 : xOf(scale, this.openStart()) - 2 * DAY_WIDTH;
-      scroller.scrollLeft = old ? xOf(scale, scrollMinute) : Math.max(0, start);
+      scroller.scrollLeft = startX;
       scroller.scrollTop = scrollTop;
       body.classList.toggle("lt-scrolls", scroller.scrollWidth > scroller.clientWidth + 1);
       showDay();
     };
     scroll();
     requestAnimationFrame(scroll);
+    // once scrolling stops, the finished works left of the visible days fold again (or come back)
+    let settle = 0;
+    scroller.addEventListener("scroll", () => {
+      clearTimeout(settle);
+      settle = setTimeout(() => {
+        if (this.scroller !== scroller || this.dragging || !data.labels.past) return;
+        const ids = pastWorks(data.works, minuteAt(scale, scroller.scrollLeft)).map((work) => work.id).join(" ");
+        if (ids !== this.pastIds) this.draw();
+      }, 250);
+    });
   }
 }
 

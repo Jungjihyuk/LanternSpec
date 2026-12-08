@@ -378,6 +378,7 @@ def _timeline_plugin_block(project: Project, rows: list[dict]) -> str:
         "worked": msg("time worked"),
         "elapsed": msg("time taken"),
         "after_hint": msg("In a finished work, point at a task to see its order"),
+        "past": msg("{{n}} earlier works"),
         "needs": msg("Comes after: {{ids}}"),
         "needs_none": msg("Comes after nothing"),
         "by": project.names.attr("worked_by"),

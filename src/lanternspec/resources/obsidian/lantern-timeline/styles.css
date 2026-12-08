@@ -38,6 +38,8 @@
 .lt-fold { flex: 0 0 12px; color: var(--text-muted); }
 .lt-work-name, .lt-task-name { flex: 1 1 auto; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .lt-task .lt-name { padding-left: 24px; }
+.lt-past .lt-name { font-weight: 400; color: var(--text-muted); }
+.lt-past .lt-name:hover { color: var(--text-normal); }
 .lt-task-name { cursor: pointer; }
 .lt-task-name:hover { color: var(--text-accent); text-decoration: underline; }
 .lt-count { flex: none; color: var(--text-muted); font-weight: 400; }
