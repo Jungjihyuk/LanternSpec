@@ -3,6 +3,7 @@
 What each hook does, for every tool alike (a tool adapter only reads its payload and writes the answer):
 
 session-start  put the three-line status into the conversation (right after compaction, also the saved progress)
+               once per known outside system the session runs inside but the project hasn't named: ask to name it
                log the setup the session runs with (run log)
 prompt         which skill started the turn, and which outside system woke it (run log) · tech-question detection · idea detection
 pre-tool       (Codex) before the first edit in a part, hand over that part's AGENTS.md
@@ -27,14 +28,14 @@ import hashlib
 import json
 import os
 import re
-from collections.abc import Callable
+from collections.abc import Callable, Mapping
 from pathlib import Path
 from typing import Any
 
 from .. import __version__
 from ..core.messages import msg
 from ..core.project import Project, git_out, read
-from . import health, runlog, sessions
+from . import health, integrations, runlog, sessions
 from .base import HookInput, HookReply, HookResult, Tool, hook_state_dir
 from .components import safe_notice
 
@@ -115,8 +116,40 @@ def session_start(project: Project, tool: Tool, inp: HookInput) -> HookResult:
     note = safe_notice(project, harness.get("components")) if harness else ""
     if note:
         out += ["", note]
+    out += integration_ask(project, os.environ) if inp.source == "startup" else []
     out += _outside_must_rules(project)
     return HookResult(context="\n".join(out))
+
+
+def integration_ask(project: Project, environ: Mapping[str, str]) -> list[str]:
+    """Ask, once per system, to name a known outside system the session runs inside but lantern.yaml doesn't name.
+
+    Only the main checkout asks: the agents a system starts in other worktrees are in the middle of a task.
+
+    Args:
+        project: The project.
+        environ: The environment, e.g. os.environ.
+
+    Returns:
+        The question for the model, one line per system; empty when there is nothing new to ask.
+
+    Example:
+        >>> integration_ask(project, {"HIDE_PANE_ID": "p-1"})  # doctest: +SKIP
+        ['[LanternSpec] 이 대화는 외부 시스템 hide 안에서 돌고 있습니다 …']
+    """
+    if project.checkout:
+        return []
+    found = integrations.unnamed(environ, project.profile.get("integrations"), integrations.known())
+    return [
+        msg(
+            "[LanternSpec] This conversation runs inside the outside system {name}, which lantern.yaml doesn't name. "
+            "Ask the person once whether to record the work done with it (calls · waits · AI retro): "
+            "yes → lantern integrations add {name}",
+            name=name,
+        )
+        for name in found
+        if _once(project, f"integration:{name}")
+    ]
 
 
 def harness_fields(tool: Tool, project: Project | None = None) -> dict[str, Any]:

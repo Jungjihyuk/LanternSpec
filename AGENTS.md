@@ -91,6 +91,7 @@
   | 설계 원칙 · 코드 컨벤션 기준 | `resources/principles.yaml` · `resources/conventions/<언어>.yaml` (글은 언어마다 `ko:` · `en:`) | 사용자 프로젝트 AGENTS.md의 개발 원칙 · `개발 원칙.md` |
   | 명령 출력 · 만들어지는 문서의 문구 | `resources/messages.yaml` (영어 문구 → 언어마다 번역) | `msg("…")`가 프로젝트 언어로 돌려주는 글 |
   | 사람이 정한 프로젝트 설정 | `lantern.yaml` | 켜질 문서, 스킬에 들어가는 값, 보호 칸을 바꾼 · 쓰지 않는 결정 |
+  | 알려진 외부 시스템을 알아보는 법 | `resources/integrations.yaml` | 실행 기록의 외부 연동 칸 · 세션 시작 때 등록 질문 (프로젝트는 `lantern.yaml`에 이름만) |
   | AI 도구가 쓰는 설정 폴더 | 각 `Tool.config_paths` | 문서-코드 어긋남 · 작업 방식 추천에서 "코드가 아닌 것" 판단 |
 
 - **지키는 법:**
@@ -131,6 +132,7 @@
   | 지식 저장소 | obsidian · folder · notion | `learn/knowledge/<저장소>.py`(`Adapter` 구현) + `adapter_for`의 분기 + `core/profile.py`의 선택지 (아직 한 곳으로 모이지 않음) |
   | 상태 · 종류 값 | `enums.yaml`의 목록들 | `enums.yaml`에 한 줄 (코드 수정 없음) |
   | 언어 | ko · en | `resources/locales/<언어>/` 폴더 하나(`skills/` · `templates/` · `agents/AGENTS.md`) + `names.yaml` · `principles.yaml` · `conventions/*.yaml` · `messages.yaml`의 글마다 그 언어 칸 |
+  | 외부 시스템 | hide | `resources/integrations.yaml`에 한 덩어리 (코드 수정 없음) |
   | CLI 명령 | 7개 그룹 | 그룹 파일의 `register()`에 추가 |
 
 - **계약을 지키는 법:**

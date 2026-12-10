@@ -40,6 +40,7 @@ class Antigravity(Tool):
     model_prefixes = ("gemini-",)
     skill_root = ".agents/skills"
     config_paths = (".agents/", "GEMINI.md")
+    hook_file = ".agents/hooks.json"
     write_tools = frozenset(
         {"write_file", "edit_file", "create_file", "write_to_file", "replace_file_content", "multi_replace_file_content"}
     )
@@ -122,7 +123,7 @@ class Antigravity(Tool):
             data[HOOK_NAME] = self.hooks()  # named hooks: ours is one key, the user's stay as they are
             return data
 
-        merge_json_file(project.root / ".agents" / "hooks.json", merge)
+        merge_json_file(project.root / self.hook_file, merge)
         merged = [msg(".agents/hooks.json — agent hooks, except saving before compaction (Antigravity has no hook for it)")]
         return merged
 

@@ -62,8 +62,8 @@ def append(project: Project, record: dict[str, Any]) -> None:
 
 
 def _rules(project: Project) -> dict[str, dict[str, list[str]]]:
-    """The project's `integrations` rules."""
-    return integrations.rules_of(project.profile.get("integrations"))
+    """The project's `integrations` rules, with the known systems' rules filled in."""
+    return integrations.rules_of(project.profile.get("integrations"), integrations.known())
 
 
 def under(project: Project) -> list[str]:

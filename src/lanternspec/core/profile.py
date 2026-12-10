@@ -75,7 +75,7 @@ DEFAULTS: dict[str, Any] = {
     "integrations": {},
 }
 
-# what an `integrations` system may say (tools/integrations.py reads them)
+# what an `integrations` system may say (tools/integrations.py reads them; a known system's come from resources/integrations.yaml)
 INTEGRATION_FIELDS = ("commands", "tools", "prompts", "env")
 
 # allow · deny: folders of the store that are open · closed (learn/knowledge/access.py); deny wins, empty lists leave everything open
@@ -818,8 +818,8 @@ def render(data: dict[str, Any]) -> str:
         lines += [
             "integrations:",
             msg(
-                "  # outside systems the agents work with — commands · tools · prompts (the message that woke the agent) · "
-                "env, each a list of how it starts (lantern eval · AI retro)"
+                "  # outside systems the agents work with — lantern integrations add <name>: a known one needs only its name, "
+                "others say how to recognise them (commands · tools · prompts · env)"
             ),
         ]
         body = yaml.safe_dump(d["integrations"], allow_unicode=True, sort_keys=False, default_flow_style=None, width=10_000)

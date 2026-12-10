@@ -221,3 +221,66 @@ def test_eval_shows_the_outside_systems(repo, hide_work):
     text = evaluate.markdown(hide_work)
     assert "외부 연동 — 외부 시스템과 함께 한 작업과 아닌 작업" in text
     assert "| hide | 1 | 1 | 0 | 0 | 2.0 |" in text
+
+
+# --------------------------------------------------------------------------- naming a system: the list, the command, the question
+
+
+def test_a_known_system_is_named_by_name_alone(repo):
+    from conftest import init_project
+
+    init_project(repo)
+    _, out = repo("integrations", "add", "hide")
+    assert "🦉" in out
+    project = Project.load(repo.root)
+    assert project.profile.get("integrations") == {"hide": {}}
+    assert "hide: {}" in (repo.root / "lantern.yaml").read_text(encoding="utf-8")
+    _hook(project, "prompt", {"session_id": "c1", "prompt": "🦉 Hide 진행: ready"})
+    _hook(project, "post-tool", {"session_id": "c1", "tool_name": "Bash", "tool_input": {"command": "hide letter send a"}})
+    _hook(project, "stop", {"session_id": "c1"})
+    (turn,) = [r for r in _lines(project) if r["kind"] == "turn"]
+    assert turn["trigger"] == "hide" and turn["integrations"]["hide"]["calls"] == 1  # the rules came from the list
+
+
+def test_an_unknown_system_needs_its_rules_and_a_field_can_be_replaced(repo):
+    from conftest import init_project
+
+    init_project(repo)
+    code, out = repo("integrations", "add", "jira", ok=False)
+    assert code != 0 and "hide" in out  # names the known ones
+    repo("integrations", "add", "jira", "--command", "jira ", "--env", "JIRA_SESSION")
+    repo("integrations", "add", "hide", "--prompt", "[hide] ")
+    block = Project.load(repo.root).profile.get("integrations")
+    assert block == {"jira": {"commands": ["jira "], "env": ["JIRA_SESSION"]}, "hide": {"prompts": ["[hide] "]}}
+    _, out = repo("integrations")
+    assert "jira" in out and "[hide] " in out and "hide " in out  # hide keeps the list's command
+    repo("integrations", "remove", "jira")
+    assert list(Project.load(repo.root).profile.get("integrations")) == ["hide"]
+
+
+def test_adding_warns_when_worktrees_would_start_without_hooks(repo):
+    from conftest import init_project
+
+    init_project(repo)
+    repo("install", "--tools", "claude")
+    _, out = repo("integrations", "add", "hide")
+    assert ".claude/settings.json" in out and "worktree" in out
+    repo.git("add", ".claude/settings.json")
+    repo.git("commit", "-q", "-m", "hooks")
+    repo("integrations", "remove", "hide")
+    _, out = repo("integrations", "add", "hide")
+    assert ".claude/settings.json" not in out
+
+
+def test_a_session_inside_a_known_system_asks_once_to_name_it(repo, monkeypatch):
+    from conftest import init_project
+
+    init_project(repo)
+    project = Project.load(repo.root)
+    monkeypatch.delenv("HIDE_PANE_ID", raising=False)  # these tests may themselves run inside hide
+    start = {"session_id": "c1", "source": "startup"}
+    assert "integrations add hide" not in _hook(project, "session-start", start).stdout  # not inside hide
+    monkeypatch.setenv("HIDE_PANE_ID", "pane-1")
+    assert "lantern integrations add hide" in _hook(project, "session-start", start).stdout
+    assert "integrations add hide" not in _hook(project, "session-start", {**start, "session_id": "c2"}).stdout  # once
+    assert agent_hooks.integration_ask(project, {}) == []

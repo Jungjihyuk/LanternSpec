@@ -342,11 +342,14 @@ LanternSpec을 고치려는 분을 위한 문서입니다. 흐름 · 폴더 · �
   - **스킬 호출도 세기.** 어느 스킬인지가 도구 호출 기록에 없고, 더하면 총 호출 수가 겹쳐 세어집니다. 필요가 확인되면 따로 더합니다.
 - **원본:** `src/lanternspec/tools/claude.py`(`components` · `call_component`), `src/lanternspec/tools/agent_hooks.py`(세션 줄), `src/lanternspec/report/components.py`
 
-### 외부 연동은 사람이 적은 규칙으로 알아보고, 기록은 메인 checkout에 모은다 (`integrations`)
-- **정한 것:** `lantern.yaml`의 `integrations`에 외부 시스템마다 알아보는 법(`commands` · `tools` · `prompts` · `env`)을 적으면, hook이 턴마다 그 시스템의 호출 · 실패 · 걸린 시간(도구가 주는 `duration_ms`)과 턴을 연 시스템을 실행 기록에 남기고, 세션 · 할 일 줄에는 그 시스템 아래에서 돌았는지를 남깁니다. 다른 worktree에서 쓴 줄도 메인 checkout의 `.lantern/runs.jsonl`에 `checkout` 칸과 함께 쌓입니다 (`Project.log_state`). `lantern eval`은 작업을 외부 시스템과 함께 · LanternSpec만 · 알 수 없음으로 나눠 견주고(`report/integration.py`), 할 일이 모두 끝난 작업을 `/l-build`로 마무리하면 시스템마다 AI 회고 항목 하나가 생깁니다.
+### 외부 연동은 알려진 목록과 이름으로 등록하고, 기록은 메인 checkout에 모은다 (`integrations`)
+- **정한 것:** 외부 시스템을 알아보는 법(`commands` · `tools` · `prompts` · `env`)은 LanternSpec과 함께 배포되는 목록(`resources/integrations.yaml`)에 두고, 프로젝트는 `lantern.yaml`의 `integrations`에 쓰는 시스템의 이름만 적습니다(`lantern integrations add hide`). 목록에 없는 시스템이나 바꾸고 싶은 칸만 프로젝트가 직접 적습니다. 대화가 목록의 시스템 안에서 시작됐는데 등록돼 있지 않으면 hook이 시스템마다 한 번 등록할지 묻습니다. 등록되면 hook이 턴마다 그 시스템의 호출 · 실패 · 걸린 시간(도구가 주는 `duration_ms`)과 턴을 연 시스템을 실행 기록에 남기고, 세션 · 할 일 줄에는 그 시스템 아래에서 돌았는지를 남깁니다. 다른 worktree에서 쓴 줄도 메인 checkout의 `.lantern/runs.jsonl`에 `checkout` 칸과 함께 쌓입니다 (`Project.log_state`). `lantern eval`은 작업을 외부 시스템과 함께 · LanternSpec만 · 알 수 없음으로 나눠 견주고(`report/integration.py`), 할 일이 모두 끝난 작업을 `/l-build`로 마무리하면 시스템마다 AI 회고 항목 하나가 생깁니다.
 - **이유:**
   - 계기는 Hide 미션으로 돌린 작업에서 할 일 둘이 75분 걸렸는데 실행 기록에는 Conductor의 몇 초짜리 턴만 남아 무슨 일이 있었는지 알 수 없었던 일입니다. 실제로 빠진 것은 셋이었습니다: 일꾼이 일한 worktree에는 hook이 없었고(있었어도 worktree마다 따로 쌓여 worktree와 함께 지워졌을 것이고), 외부 시스템의 호출은 모두 `Bash`로 섞였고, 턴 사이의 빈 시간이 사람을 기다린 것인지 시스템을 기다린 것인지 나눌 수 없었습니다.
-  - 특정 시스템을 코드에 넣지 않습니다. 여러 에이전트를 돌리는 일은 다른 도구가 잘하고 빨리 바뀌는 일이라(위 "직접 만들 것과 다른 도구에 맡길 것") lantern은 그 도구를 알아보는 규칙과 기록만 둡니다. 시스템이 바뀌면 lantern.yaml 몇 줄만 고칩니다.
+  - 특정 시스템을 코드에 넣지 않습니다. 여러 에이전트를 돌리는 일은 다른 도구가 잘하고 빨리 바뀌는 일이라(위 "직접 만들 것과 다른 도구에 맡길 것") lantern은 그 도구를 알아보는 규칙과 기록만 둡니다. 규칙은 데이터 파일에 두어, 시스템을 더할 때 한 덩어리만 더하면 됩니다(`principles.yaml`과 같은 방식).
+  - 알아보는 법을 목록에 둔 것은, 프로젝트마다 같은 줄을 손으로 적지 않게 하고 시스템의 형식이 바뀌어도 LanternSpec 버전업만으로 모든 프로젝트가 따라가게 하려는 것입니다. 프로젝트의 결정(이 시스템을 쓴다)은 계속 `lantern.yaml`에 있습니다.
+  - 등록은 묻고 나서 합니다. `/l-init`에 질문을 더하면 외부 시스템을 쓰지 않는 사람에게도 묻게 되고, 나중에 쓰기 시작한 시스템은 놓칩니다. 대화가 그 시스템 안에서 시작될 때 물으면 새 사용자와 기존 사용자가 같은 길로 등록합니다. 자동으로 등록하지 않는 것은 `lantern.yaml`이 사람이 정한 설정을 두는 곳이기 때문입니다.
+  - 등록할 때 hook 설정 파일이 커밋돼 있는지 봅니다. worktree에는 git이 추적하는 것만 들어가, 설정 파일을 무시하는 저장소에서는 일꾼의 턴이 남지 않습니다(이 기능의 계기였던 일).
   - 기다린 시간은 턴을 연 메시지로 나눕니다. 외부 시스템이 에이전트를 깨울 때 사용자 메시지 자리에 자기 글을 넣는 경우가 많아(Hide 편지는 `🦉 `로 시작합니다) 그 앞의 빈 시간은 그 시스템을 기다린 것으로 볼 수 있습니다. 시스템이 사람을 기다리고 있었는지(예: 화면 확인 요청)는 알 수 없어서, 그것은 회고의 막힌 줄로 사람이 · AI가 적습니다.
   - 기록은 메인 checkout 한 곳에 둡니다. 한 작업의 모든 에이전트가 한 파일에 있어야 작업 단위로 셀 수 있고, worktree는 일이 끝나면 지워집니다. 설치 상태 · 검토 꾸러미처럼 checkout마다 다른 것은 그대로 각 checkout에 둡니다.
   - 이 기능 전의 기록은 "LanternSpec만"으로 세지 않고 "알 수 없음"으로 둡니다. 0과 모름을 섞지 않기 위해서입니다.
@@ -357,9 +360,12 @@ LanternSpec을 고치려는 분을 위한 문서입니다. 흐름 · 폴더 · �
 - **버린 대안:**
   - **worktree마다 따로 쌓고 나중에 합치기.** 합치는 때를 놓치면 worktree와 함께 사라지고, 합치는 명령이 하나 더 생깁니다.
   - **Hide 미션 데이터(`hide mission show --json`)를 직접 읽는 연결기.** 시스템이 하나뿐인 지금 계약을 만들면 이르고(확장 지점은 두 번째 구현이 생길 때), 미션의 노드 · 검증 기록은 lantern 문서가 원본이 아닙니다.
+  - **사람이 lantern.yaml에 알아보는 법을 다 적기.** 처음 만든 방식입니다. 기존 사용자는 같은 줄을 손으로 옮겨 적어야 했고, 시스템의 형식이 바뀌면 모든 프로젝트를 고쳐야 했습니다.
+  - **`/l-init`에서 묻기.** 위 이유로 버렸습니다.
+  - **알아본 시스템을 자동으로 등록하기.** 사람이 정하는 설정을 몰래 바꾸게 됩니다.
   - **pre-tool hook에서 시각을 남겨 호출 시간을 재기.** 도구가 이미 `duration_ms`를 주므로 상태 파일이 하나 더 필요 없습니다.
   - **MCP 서버를 설정 없이 외부 시스템으로 보기.** MCP 호출은 이미 구성 요소 표가 세고 있어 두 번 셉니다. 외부 시스템인 MCP는 `tools`에 이름을 적어 넣습니다.
-- **원본:** `src/lanternspec/tools/integrations.py`(알아보기), `src/lanternspec/tools/runlog.py`(기록), `src/lanternspec/report/integration.py`(작업마다 합치기), `src/lanternspec/report/retro.py`(회고 항목), `src/lanternspec/core/project.py`(`main_root` · `log_state`)
+- **원본:** `src/lanternspec/resources/integrations.yaml`(알려진 시스템), `src/lanternspec/tools/integrations.py`(알아보기 · 등록), `src/lanternspec/tools/agent_hooks.py`(`integration_ask`), `src/lanternspec/tools/runlog.py`(기록), `src/lanternspec/report/integration.py`(작업마다 합치기), `src/lanternspec/report/retro.py`(회고 항목), `src/lanternspec/core/project.py`(`main_root` · `log_state`)
 
 ### 구성 카드는 결정 기록 옆의 새 양식으로, 더하는 때에 기준을 적는다 (`lantern scaffold component`)
 - **정한 것:** MCP 서버 · 플러그인 · 스킬 · hook을 더할 때 왜 더했는지 · 기대하는 효과 · 측정 · 대가 · 검토 시점을 한 장(`CMP-001 …`)에 적습니다. 결정 기록 폴더에 두고, 상태는 지켜봄 · 유지 · 뺌입니다. 대화를 시작할 때 처음 보는 MCP 서버 · 플러그인이 있으면 AI가 사용자에게 카드를 남길지 한 번 묻게 합니다 (`tools/components.py`).

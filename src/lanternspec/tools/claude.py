@@ -172,6 +172,7 @@ class ClaudeCode(ClaudeHooks, Tool):
     session_expr = "${CLAUDE_SESSION_ID}"
     expands_arguments = True
     config_paths = (".claude/", "CLAUDE.md", ".mcp.json")
+    hook_file = ".claude/settings.json"
     write_tools = frozenset({"Write", "Edit", "MultiEdit", "NotebookEdit"})
     min_version = "2.1.277"  # reads AGENTS.md itself (no CLAUDE.md needed)
     verified_version = "2.1.308"
@@ -451,7 +452,7 @@ class ClaudeCode(ClaudeHooks, Tool):
                 text = read(path)
                 write(path, f"{line}\n\n{text}" if text.strip() else f"{line}\n")
                 merged.append(f"{rel} — {line}")
-        merge_json_file(project.root / ".claude" / "settings.json", lambda d: replace_hook_entries(d, self.hooks()))
+        merge_json_file(project.root / self.hook_file, lambda d: replace_hook_entries(d, self.hooks()))
         merged.append(msg(".claude/settings.json — agent hooks"))
         return merged
 

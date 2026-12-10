@@ -1,4 +1,4 @@
-"""AI-tool commands: install · upgrade · build-adapters · docs-mode · hook · close · guard."""
+"""AI-tool commands: install · upgrade · build-adapters · docs-mode · hook · close · guard · integrations."""
 
 from __future__ import annotations
 
@@ -117,6 +117,50 @@ def cmd_build_adapters(a: argparse.Namespace) -> int:
     return 0
 
 
+def cmd_integrations(a: argparse.Namespace) -> int:
+    """`lantern integrations [list] | add <name> | remove <name>` — the outside systems whose calls and waits are recorded."""
+    import os
+
+    from ..tools import integrations as it
+
+    project = _p()
+    if a.action in ("add", "remove") and not a.name:
+        raise CliError(f"lantern integrations {a.action} <name>")
+    try:
+        if a.action == "add":
+            own = {"commands": a.command or [], "tools": a.tool or [], "prompts": a.prompt or [], "env": a.env or []}
+            rules = it.add(project, a.name, own)
+            print(msg("✔ {name} — its calls and waits are recorded from the next turn", name=a.name))
+            for field, values in rules.items():
+                if values:
+                    print(f"  {field}: {' · '.join(values)}")
+            for f in it.worktree_gaps(project):
+                print(
+                    msg(
+                        "⚠ {file} isn't committed, so the agents of new worktrees (a mission's workers · /l-parallel) start without "
+                        "LanternSpec's hooks and leave no record — commit it (if .gitignore leaves it out, add !{file}), "
+                        "or run lantern install in each worktree",
+                        file=f,
+                    )
+                )
+            return 0
+        if a.action == "remove":
+            it.remove(project, a.name)
+            print(msg("✔ {name} is no longer recorded (the lines already logged stay)", name=a.name))
+            return 0
+    except ValueError as e:
+        raise CliError(str(e)) from e
+    named = it.rules_of(project.profile.get("integrations"), it.known())
+    print(msg("Recorded outside systems (lantern.yaml integrations):") + ("" if named else " " + msg("none")))
+    for name, rules in named.items():
+        print(f"  {name} — " + " · ".join(f"{f}: {', '.join(v)}" for f, v in rules.items() if v))
+    print(msg("Known to LanternSpec (add by name): {items}", items=" · ".join(it.known()) or "—"))
+    found = it.unnamed(os.environ, project.profile.get("integrations"), it.known())
+    if found:
+        print(msg("This terminal runs inside: {items} — lantern integrations add <name>", items=" · ".join(found)))
+    return 0
+
+
 def cmd_docs_mode(a: argparse.Namespace) -> int:
     """`lantern docs-mode local|shared` — switch how documents are stored."""
     from ..tools import docs_mode
@@ -193,6 +237,19 @@ def register(add: Add) -> None:
     p = add("build-adapters", cmd_build_adapters, msg("Only write each tool's skill files to a folder (preview)"))
     p.add_argument("--out", required=True)
     p.add_argument("--tools")
+    p = add(
+        "integrations",
+        cmd_integrations,
+        msg("Outside systems the agents work with (a workspace running agents …) — record their calls · waits for eval and the retro"),
+    )
+    p.add_argument("action", nargs="?", choices=["list", "add", "remove"], default="list")
+    p.add_argument("name", nargs="?")
+    p.add_argument("--command", action="append", help=msg("add: a shell command that starts like this is a call to it (repeatable)"))
+    p.add_argument("--tool", action="append", help=msg("add: a tool whose name starts like this is a call to it (repeatable)"))
+    p.add_argument(
+        "--prompt", action="append", help=msg("add: a message that starts like this was the system waking the agent (repeatable)")
+    )
+    p.add_argument("--env", action="append", help=msg("add: an environment variable set when a session runs inside it (repeatable)"))
     p = add("docs-mode", cmd_docs_mode, msg("Change document storage (shared ↔ local)"))
     p.add_argument("mode", choices=["local", "shared"])
     p.add_argument("--no-commit", action="store_true")

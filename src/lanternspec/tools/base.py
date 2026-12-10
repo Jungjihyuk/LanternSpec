@@ -153,6 +153,7 @@ class Tool:
         session_expr: Shell expression a skill passes as `--session`.
         expands_arguments: Whether the tool substitutes `$ARGUMENTS` in a skill body.
         config_paths: Files and folders this tool owns (not project code).
+        hook_file: The settings file our agent hooks go into, relative to the project root ("" = no hooks).
         write_tools: Tool names that write files (checked after they run).
         min_version: The oldest version with every feature we rely on ("" = not known, not checked).
         verified_version: The newest version whose formats were checked against its docs ("" = not checked).
@@ -179,6 +180,7 @@ class Tool:
     session_expr = "$(date +%Y-%m-%d)"  # shell expression a skill passes as --session
     expands_arguments = False  # does the tool substitute $ARGUMENTS in a skill body?
     config_paths: tuple[str, ...] = ()  # files · folders this tool owns (not project code)
+    hook_file = ""  # the settings file our agent hooks go into, relative to the project root; "" = no hooks
     write_tools: frozenset[str] = frozenset()  # tool names that write files (checked right after)
     min_version = ""  # oldest version with every feature we rely on; "" = not known
     verified_version = ""  # newest version checked against its docs; "" = not checked

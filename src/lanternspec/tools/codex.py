@@ -64,6 +64,7 @@ class Codex(ClaudeHooks, Tool):
     skill_root = ".agents/skills"
     command_prefix = "$"
     config_paths = (".agents/", ".codex/")
+    hook_file = ".codex/hooks.json"
     write_tools = frozenset({"apply_patch"})
     verified_version = "0.164.0"
     rules_chain_max_bytes = 32 * 1024  # project_doc_max_bytes: the AGENTS.md files from root to working folder together
@@ -369,7 +370,7 @@ class Codex(ClaudeHooks, Tool):
             >>> Codex().install_config(project)[0]  # doctest: +SKIP
             '.codex/hooks.json (에이전트 hook — Codex가 처음 실행할 때 신뢰 여부를 묻는다)'
         """
-        merge_json_file(project.root / ".codex" / "hooks.json", lambda d: replace_hook_entries(d, self.hooks()))
+        merge_json_file(project.root / self.hook_file, lambda d: replace_hook_entries(d, self.hooks()))
         merged = [msg(".codex/hooks.json — agent hooks. Codex asks whether to trust them on first run")]
         path = project.root / ".codex" / "config.toml"
         text = add_permissions_toml(read(path) if path.exists() else "")
