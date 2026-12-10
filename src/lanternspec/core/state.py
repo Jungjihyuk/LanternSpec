@@ -69,13 +69,14 @@ def sha256_file(path: Path) -> str:
     return sha256_text(path.read_text(encoding="utf-8"))
 
 
-def ensure_state_dir(project: Project) -> Path:
+def ensure_state_dir(project: Project, folder: Path | None = None) -> Path:
     """Create the `.lantern` folder when missing, and make its .gitignore cover every personal record.
 
     An existing .gitignore keeps its lines; entries a newer version added are appended.
 
     Args:
         project: The project.
+        folder: The state folder to make; the project's own (`project.state`) when None, e.g. `project.log_state`.
 
     Returns:
         The state folder.
@@ -84,15 +85,16 @@ def ensure_state_dir(project: Project) -> Path:
         >>> ensure_state_dir(project).name  # doctest: +SKIP
         '.lantern'
     """
-    project.state.mkdir(parents=True, exist_ok=True)
-    gi = project.state / ".gitignore"
+    state = folder or project.state
+    state.mkdir(parents=True, exist_ok=True)
+    gi = state / ".gitignore"
     text = (
         gi.read_text(encoding="utf-8") if gi.exists() else "# " + msg("LanternSpec local state — personal records are not committed") + "\n"
     )
     missing = [entry for entry in IGNORED if entry not in text.splitlines()]
     if missing or not gi.exists():
         gi.write_text(text.rstrip("\n") + "\n" + "".join(f"{entry}\n" for entry in missing), encoding="utf-8")
-    return project.state
+    return state
 
 
 def load(project: Project) -> dict[str, Any]:

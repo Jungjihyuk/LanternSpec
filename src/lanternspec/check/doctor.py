@@ -107,6 +107,8 @@ def run(project: Project) -> list[tuple[str, str]]:
             )
     out += _reference_rows(project)
     st = state.load(project)
+    if project.checkout:
+        out.append(_worktree_row(project, bool(st.get("version"))))
     if not st.get("version"):
         out.append((WARN, msg("Skills are not installed — lantern install")))
     else:
@@ -364,6 +366,21 @@ def _tool_rows(project: Project, names: list[str]) -> list[tuple[str, str]]:
                 )
             )
     return out
+
+
+def _worktree_row(project: Project, installed: bool) -> tuple[str, str]:
+    """For another worktree of the project: whether the agents working here leave a record (in the main checkout's run log)."""
+    main = project.main_root.name
+    if installed:
+        return (OK, msg("Worktree of {main} — agents here log to its run log", main=main))
+    return (
+        WARN,
+        msg(
+            "Worktree of {main} without AI tool hooks — agents working here leave no record (lantern install here, "
+            "or have the tool that makes worktrees run it)",
+            main=main,
+        ),
+    )
 
 
 def _code_size_row(project: Project) -> tuple[str, str]:

@@ -1,4 +1,4 @@
-"""The AI retro: one entry per criterion or check that failed its first try, and for what the AI got stuck on.
+"""The AI retro: an entry per criterion or check that failed its first try, per thing the AI got stuck on, per outside system used.
 
 The facts of an entry (time · work · tries · result · run, plus a `detail` sub-bullet of what failed or was flagged) are
 written by code from the run log when a loop or review ends. The judgment (`judgment` sub-bullet: weakness · remedy ·
@@ -13,12 +13,21 @@ A stuck entry is the AI's own note (`lantern retro note`), in any way of buildin
 
     - **18:59 W-005** (DB) · [막힘:: 자동 커밋 연결이 아니면 멈춘다] [할 일:: W-005-T02] [해결:: isolation_level=None] [실행:: n-1a2b3c4d]
 
+A stuck entry an outside system caused names it (`lantern retro note … --integration hide`): `[연동:: hide]`.
+
+An outside-system entry is written by code once a work's tasks are all done, one per system the work ran under,
+called or was woken by (lantern.yaml `integrations`): its facts are summed from the run log (report/integration.py).
+
+    - **00:19 W-032** (프로필) · [연동:: hide] [실행:: x-W-032-hide]
+      - **내용:** 호출 14 · 실패 1 · 호출에 3분 · 기다림 52분 · AI가 일함 20분 · 전체 75분
+
 Legacy single-line rows written by earlier versions are still parsed cleanly.
 
 Responsibilities:
     - work out the rows of a finished loop or review from its run-log lines (pure functions)
     - read and write the monthly file: entries under a date heading, and the summary section
     - write an entry for what the AI got stuck on
+    - write an entry per outside system once a work's tasks are all done
     - judge · confirm a row, list the unconfirmed rows
     - find the values and fields of a row that the lists and names do not know
 
@@ -42,6 +51,7 @@ from ..core.names import Names
 from ..core.project import Project, now_iso, read, write
 from ..core.taskfile import ATTR, find_task, parse_tasks
 from ..work.scaffold import create_from_template
+from .integration import WorkUse
 
 ROW = re.compile(r"^- (?:\*\*)?(\d{2}:\d{2}) (W-\d{3,})(?:\*\*)?(?:\s+\(([^)]+)\))?(?:\s+·)?\s+(.*)$")
 SUB = re.compile(r"^\s{2,}-\s+(.*)$")
@@ -80,6 +90,8 @@ class Row:
         task: The task it got stuck in ("W-005-T02"); "" when only the work is known.
         title: The work's short title (from its folder name), e.g. "로그인"; "" when unknown.
         detail: Fact summary of what failed or was flagged, one line; "" when none.
+        integration: The outside system the row is about (an outside-system row, whose key is the system) or that
+            caused what the AI got stuck on (a stuck row); "" when none.
         end_line: The 0-based exclusive end line in the file; -1 when not in a file yet.
 
     Example:
@@ -108,6 +120,7 @@ class Row:
     title: str = ""
     detail: str = ""
     end_line: int = -1
+    integration: str = ""
 
     @property
     def judged(self) -> bool:
@@ -297,6 +310,54 @@ def rows_from_review(rounds: list[Any], work: str, ended: bool, enums: Enums) ->
 # --------------------------------------------------------------------------- reading and writing a line
 
 
+def rows_from_use(use: WorkUse, now: str) -> list[Row]:
+    """Work out one row per outside system a work used, from its sums in the run log.
+
+    Args:
+        use: The work's sums (report/integration.py work_use).
+        now: The time to write the rows at (ISO).
+
+    Returns:
+        One row per system, its facts in `detail`; empty when the work used none.
+
+    Example:
+        >>> import datetime as dt
+        >>> use = WorkUse("W-1", dt.datetime(2026, 12, 9, 23), dt.datetime(2026, 12, 10, 0, 15), worked=1200,
+        ...               systems={"hide": {"calls": 14, "failures": 1, "ms": 180000}}, waited={"hide": 3120})
+        >>> row = rows_from_use(use, "2026-12-10T00:19:00")[0]
+        >>> (row.key, row.integration, row.run, row.detail)
+        ('hide', 'hide', 'x-W-1-hide', '호출 14 · 실패 1 · 호출에 3분 · 기다림 52분 · AI가 일함 20분 · 전체 75분')
+    """
+    out = []
+    for system in use.involved:
+        counts = use.systems.get(system) or {}
+        detail = msg(
+            "{calls} calls · {failed} failed · {call_min} min in calls · {wait_min} min waiting on it · "
+            "{worked_min} min AI worked · {wall_min} min in all",
+            calls=counts.get("calls", 0),
+            failed=counts.get("failures", 0),
+            call_min=round(counts.get("ms", 0) / 60000),
+            wait_min=round(use.waited.get(system, 0) / 60),
+            worked_min=round(use.worked / 60),
+            wall_min=round(use.wall / 60),
+        )
+        out.append(
+            Row(
+                date=now[:10],
+                time=now[11:16],
+                work=use.work,
+                key=system,
+                is_check=False,
+                tries=0,
+                result="",
+                run=re.sub(r"\s+", "_", f"x-{use.work}-{system}"),
+                detail=detail,
+                integration=system,
+            )
+        )
+    return out
+
+
 def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | None:
     """Read one retro entry (a single legacy line or a header line with indented sub-bullets).
 
@@ -361,6 +422,9 @@ def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | No
     s = re.search(rf"{sug}:\s*(.*)$", text)
     is_check = not key and "check" in fields
     stuck = "" if key or is_check else fields.get("stuck", "")
+    integration = fields.get("integration", "")
+    if not key and not is_check and not stuck:
+        key = integration
     tries = fields.get("tries", "")
     return Row(
         date=date,
@@ -384,6 +448,7 @@ def parse_row(line: str, date: str, names: Names, line_no: int = -1) -> Row | No
         title=title,
         detail=detail,
         end_line=line_no + len(block) if line_no >= 0 else -1,
+        integration=integration,
     )
 
 
@@ -407,8 +472,10 @@ def render_row(row: Row, names: Names) -> str:
     if row.title:
         head += f" ({row.title})"
     if row.stuck:
-        fields = (("stuck", row.stuck), ("task", row.task), ("solved", row.solved))
+        fields = (("stuck", row.stuck), ("task", row.task), ("solved", row.solved), ("integration", row.integration))
         body = [f"[{a(role)}:: {value}]" for role, value in fields if value]
+    elif row.integration:
+        body = [f"[{a('integration')}:: {row.integration}]"]
     else:
         body = [f"[{a('check')}:: {row.key}]" if row.is_check else row.key]
         body += [f"[{a('tries')}:: {row.tries}]", f"[{a('result')}:: {row.result}]"]
@@ -560,7 +627,9 @@ def _add_line(text: str, date: str, line: str) -> str:
 
 
 def record(project: Project, work_id: str) -> list[Row]:
-    """Add the retro rows of a work's latest loop and of its review, once each has ended; rows already there are left alone.
+    """Add a work's retro rows: its latest loop's and review's once each ended, its outside systems' once its tasks are all done.
+
+    Rows already there are left alone.
 
     Args:
         project: The project.
@@ -570,7 +639,7 @@ def record(project: Project, work_id: str) -> list[Row]:
         The rows added; empty when the loop has not ended or every row is there already.
 
     Raises:
-        ValueError: The work has neither a loop record nor a review.
+        ValueError: The work has no loop record, no review and no outside-system rows.
 
     Example:
         >>> [r.key for r in record(project, "W-012")]  # doctest: +SKIP
@@ -579,11 +648,47 @@ def record(project: Project, work_id: str) -> list[Row]:
     from ..work.loop import last_run
     from ..work.review import rounds, standing
 
-    lines, reviewed = last_run(project, work_id), rounds(project, work_id)
-    if not lines and not reviewed:
+    lines, reviewed, used = last_run(project, work_id), rounds(project, work_id), _integration_rows(project, work_id)
+    if not lines and not reviewed and not used:
         raise ValueError(msg("The run log has no loop or review for {work_id}", work_id=work_id))
     over = standing(project, work_id) in ("clean", "limit")
-    rows = (rows_from_run(lines, project.enums) if lines else []) + rows_from_review(reviewed, work_id, over, project.enums)
+    rows = (rows_from_run(lines, project.enums) if lines else []) + rows_from_review(reviewed, work_id, over, project.enums) + used
+    return _add_new(project, work_id, rows)
+
+
+def record_integrations(project: Project, work_id: str) -> list[Row]:
+    """Add a work's outside-system rows once its tasks are all done; rows already there are left alone.
+
+    Args:
+        project: The project.
+        work_id: E.g. "W-032".
+
+    Returns:
+        The rows added; empty when a task is open, the work used no outside system, or the rows are there already.
+
+    Example:
+        >>> [r.key for r in record_integrations(project, "W-032")]  # doctest: +SKIP
+        ['hide']
+    """
+    return _add_new(project, work_id, _integration_rows(project, work_id))
+
+
+def _integration_rows(project: Project, work_id: str) -> list[Row]:
+    """The outside-system rows of a work whose tasks are all done; empty otherwise."""
+    from .evaluate import load_runs
+    from .integration import work_use
+
+    folder = project.find_work(work_id)
+    tasks_doc = project.doc_path(folder, "tasks") if folder else None
+    tasks = parse_tasks(read(tasks_doc), project.names) if tasks_doc and tasks_doc.exists() else []
+    if not tasks or not all(t.done for t in tasks):
+        return []
+    use = work_use(load_runs(project), work_id)
+    return rows_from_use(use, now_iso()) if use else []
+
+
+def _add_new(project: Project, work_id: str, rows: list[Row]) -> list[Row]:
+    """Write the rows not in the retro yet (by run and key), each with the work's title."""
     title = _work_title(project, work_id)
     for row in rows:
         if not row.title:
@@ -595,7 +700,7 @@ def record(project: Project, work_id: str) -> list[Row]:
     return added
 
 
-def note(project: Project, target: str, stuck: str, solved: str = "") -> Row:
+def note(project: Project, target: str, stuck: str, solved: str = "", integration: str = "") -> Row:
     """Write one line for what the AI got stuck on while building, in any way of building (with or without a loop).
 
     The time, the work and the line's ID are written by code; the two texts are the AI's, so a person confirms the line
@@ -606,6 +711,7 @@ def note(project: Project, target: str, stuck: str, solved: str = "") -> Row:
         target: The task ("W-005-T02") or the work ("W-005").
         stuck: What it got stuck on, one line.
         solved: How it got past it, one line; empty when it did not.
+        integration: The outside system that caused it (a name of lantern.yaml `integrations`); empty when none did.
 
     Returns:
         The row as saved.
@@ -628,6 +734,15 @@ def note(project: Project, target: str, stuck: str, solved: str = "") -> Row:
     said = _clean(stuck, project.names)
     if not said:
         raise ValueError(msg("Write what it got stuck on in one line (--stuck)"))
+    systems = list((project.profile.get("integrations") or {}).keys())
+    if integration and integration not in systems:
+        raise ValueError(
+            msg(
+                "'{name}' is not an outside system of lantern.yaml integrations ({items})",
+                name=integration,
+                items=" · ".join(systems) or "—",
+            )
+        )
     now = now_iso()
     row = Row(
         date=now[:10],
@@ -642,6 +757,7 @@ def note(project: Project, target: str, stuck: str, solved: str = "") -> Row:
         solved=_clean(solved, project.names),
         task=task,
         title=_work_title(project, work),
+        integration=integration,
     )
     _append(project, row)
     return row

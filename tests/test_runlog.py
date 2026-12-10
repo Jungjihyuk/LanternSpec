@@ -205,6 +205,7 @@ def test_an_attempt_line_keeps_what_the_loop_needs_to_look_back(repo):
     runlog.loop_attempt(project, run="r1", task="T-3", ac="AC-2", attempt=3, result="통과", failed_check="", understood=False, work="W-001")
     (rec,) = _lines(project)
     assert rec == {
+        "checkout": "",
         "kind": "attempt",
         "source": "build",
         "run": "r1",
@@ -226,6 +227,7 @@ def test_a_loop_line_names_its_run_and_work(repo):
     runlog.loop_event(project, "start", "r1", "W-001", mode="loop", base="abc1234")
     (rec,) = _lines(project)
     assert rec == {
+        "checkout": "",
         "kind": "loop",
         "source": "build",
         "event": "start",

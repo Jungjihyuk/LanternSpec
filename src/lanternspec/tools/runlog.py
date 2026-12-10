@@ -2,18 +2,23 @@
 
 Writers, one format, one line per `kind`:
 * agent hooks, `session`: once per conversation — the tool and its version, LanternSpec's version, the settings repository's commit
-* agent hooks, `turn`: per turn — start · end · model · skill · tool counts (the calls that worked) · failed tool calls · tokens
+* agent hooks, `turn`: per turn — start · end · model · skill · tool counts (the calls that worked) · failed tool calls · tokens,
+  and for the outside systems of lantern.yaml `integrations`: the calls to each (`integrations`: calls · failures · ms)
+  and the system whose message opened the turn (`trigger`; left out when a person did)
 * agent hooks, `subagent`: per sub-agent call — name · start · end · model · tokens
 * `lantern review` and the reviewer's stop hook, `review`: one line per review round — model · items · issues
 * `lantern close <skill>`, `skill`: tools without agent hooks still leave one line per skill run
 * agent hooks, `skill_time`: per skill run — from the `/l-…` prompt that started it to its `lantern close`, with the time
   the AI worked (the turns added up; the waits for the person between turns are left out) · tool calls · tokens
-* `lantern task start · done`, `task`: the second a task started or finished (the document keeps minutes)
+* `lantern task start · done`, `task`: the second a task started or finished (the document keeps minutes), and the
+  outside systems the command ran under (`under`)
 * the build loop, `loop`: where a loop starts (`event: start`, the settings and the base commit it runs with) and where
   each round ends (`event: end`); `attempt`: one line per try at one acceptance criterion. `lantern loop` writes them
   from what it measured — the agent never states a result itself
 
-Per-session state between hook calls lives in `.lantern/runs-state/`.
+Every line also says which checkout wrote it (`checkout`: a worktree's folder name, "" for the main checkout): agents
+in other worktrees of the project log to the main checkout's `.lantern/runs.jsonl` (Project.log_state), so a work's
+whole record is in one file and outlives its worktrees. Per-session state between hook calls lives in `.lantern/runs-state/`.
 
 Not here:
     - reading the log → report/evaluate.py
@@ -23,6 +28,7 @@ from __future__ import annotations
 
 import datetime as _dt
 import json
+import os
 import re
 from collections import Counter
 from pathlib import Path
@@ -30,6 +36,7 @@ from typing import Any
 
 from ..core.project import Project, now_iso
 from ..core.state import ensure_state_dir
+from . import integrations
 
 RUNS = "runs.jsonl"
 
@@ -40,18 +47,50 @@ def _state_file(project: Project, session: str) -> Path:
 
 
 def append(project: Project, record: dict[str, Any]) -> None:
-    """Append one record to the run log.
+    """Append one record to the run log of the main checkout, saying which checkout wrote it.
 
     Args:
         project: The project.
-        record: The record (written as one JSON line, sorted keys).
+        record: The record (written as one JSON line, sorted keys, with `checkout` added).
 
     Example:
         >>> append(project, {"kind": "skill", "skill": "l-build"})  # doctest: +SKIP
     """
-    ensure_state_dir(project)
-    with (project.state / RUNS).open("a", encoding="utf-8") as f:
-        f.write(json.dumps(record, ensure_ascii=False, sort_keys=True) + "\n")
+    folder = ensure_state_dir(project, project.log_state)
+    with (folder / RUNS).open("a", encoding="utf-8") as f:
+        f.write(json.dumps({"checkout": project.checkout, **record}, ensure_ascii=False, sort_keys=True) + "\n")
+
+
+def _rules(project: Project) -> dict[str, dict[str, list[str]]]:
+    """The project's `integrations` rules."""
+    return integrations.rules_of(project.profile.get("integrations"))
+
+
+def under(project: Project) -> list[str]:
+    """List the outside systems this process runs under (lantern.yaml `integrations` · `env`).
+
+    Args:
+        project: The project.
+
+    Returns:
+        The systems' names; empty when none.
+
+    Example:
+        >>> under(project)  # doctest: +SKIP
+        ['hide']
+    """
+    return integrations.under(os.environ, _rules(project))
+
+
+def _count_integration(project: Project, data: dict[str, Any], tool_name: str, tool_input: dict | None, field: str, ms: int | None) -> None:
+    """Add one call (`calls` or `failures`) and its time to the outside system it talks to, if it talks to one."""
+    system = integrations.classify_call(tool_name or "", tool_input, _rules(project))
+    if not system:
+        return
+    counts = data.setdefault("integrations", {}).setdefault(system, {"calls": 0, "failures": 0, "ms": 0})
+    counts[field] += 1
+    if ms:
+        counts["ms"] += ms
 
 
 def _seconds(start: str | None, end: str | None) -> int:
@@ -135,6 +174,8 @@ def prompt(project: Project, session: str, text: str) -> None:
     data = _load(project, session)
     if not data.get("start"):
         data["start"] = now_iso()
+    if trigger := integrations.classify_prompt(text, _rules(project)):
+        data["trigger"] = trigger
     m = re.match(r"\s*[/$](l-[a-z]+)\b", text or "")
     if m:
         data["skill"] = m.group(1)
@@ -142,14 +183,15 @@ def prompt(project: Project, session: str, text: str) -> None:
     _save(project, session, data)
 
 
-def tool(project: Project, session: str, tool_name: str, tool_input: dict | None = None) -> None:
-    """Count one tool call (a Skill call also names the turn's skill).
+def tool(project: Project, session: str, tool_name: str, tool_input: dict | None = None, duration_ms: int | None = None) -> None:
+    """Count one tool call (a Skill call also names the turn's skill, a call to an outside system counts for it too).
 
     Args:
         project: The project.
         session: The conversation.
         tool_name: The tool that ran.
         tool_input: Its input.
+        duration_ms: How long it ran, when the tool says.
 
     Example:
         >>> tool(project, "s1", "Edit")  # doctest: +SKIP
@@ -160,6 +202,7 @@ def tool(project: Project, session: str, tool_name: str, tool_input: dict | None
     tools = Counter(data.get("tools") or {})
     tools[tool_name or "?"] += 1
     data["tools"] = dict(tools)
+    _count_integration(project, data, tool_name, tool_input, "calls", duration_ms)
     if tool_name == "Skill" and tool_input:
         name = str(tool_input.get("skill") or tool_input.get("command") or "")
         if name.startswith("l-"):
@@ -171,13 +214,15 @@ def tool(project: Project, session: str, tool_name: str, tool_input: dict | None
     _save(project, session, data)
 
 
-def tool_failed(project: Project, session: str, tool_name: str) -> None:
+def tool_failed(project: Project, session: str, tool_name: str, tool_input: dict | None = None, duration_ms: int | None = None) -> None:
     """Count one tool call that ran and failed (a call the person refused or cancelled is not one).
 
     Args:
         project: The project.
         session: The conversation.
         tool_name: The tool that failed.
+        tool_input: Its input (to tell the outside system it talked to).
+        duration_ms: How long it ran, when the tool says.
 
     Example:
         >>> tool_failed(project, "s1", "mcp__qmd__query")  # doctest: +SKIP
@@ -188,6 +233,7 @@ def tool_failed(project: Project, session: str, tool_name: str) -> None:
     failures = Counter(data.get("failures") or {})
     failures[tool_name or "?"] += 1
     data["failures"] = dict(failures)
+    _count_integration(project, data, tool_name, tool_input, "failures", duration_ms)
     _save(project, session, data)
 
 
@@ -226,6 +272,10 @@ def stop(project: Project, session: str, model: str | None = None, tokens: dict[
     }
     if data.get("failures"):
         record["failures"] = data["failures"]
+    if data.get("integrations"):
+        record["integrations"] = data["integrations"]
+    if data.get("trigger"):
+        record["trigger"] = data["trigger"]
     if tokens:
         record["tokens"] = tokens
     append(project, record)
@@ -356,7 +406,9 @@ def task_time(project: Project, task: str, work: str, event: str) -> dict[str, A
         >>> task_time(project, "W-012-T02", "W-012", "start")["kind"]  # doctest: +SKIP
         'task'
     """
-    record = {"kind": "task", "source": "cli", "event": event, "task": task, "work": work, "at": now_iso()}
+    record: dict[str, Any] = {"kind": "task", "source": "cli", "event": event, "task": task, "work": work, "at": now_iso()}
+    if systems := under(project):
+        record["under"] = systems
     append(project, record)
     return record
 

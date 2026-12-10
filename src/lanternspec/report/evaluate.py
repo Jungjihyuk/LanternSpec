@@ -5,6 +5,7 @@ and the work folders, then compares configurations (model · skill · profile se
 cost (duration, tool calls, tokens) and outcome (check errors left at close, tasks done, size estimates).
 
 Not here:
+    - adding up the outside systems per work → report/integration.py
     - writing the run log → tools/runlog.py
     - the components the AI tool started with and how often their tools were called → report/components.py
 """
@@ -14,13 +15,14 @@ from __future__ import annotations
 import datetime as _dt
 import json
 from collections import defaultdict
+from collections.abc import Callable
 from statistics import mean, median
 from typing import Any
 
 from ..core.messages import msg
 from ..core.project import Project, read
 from ..core.taskfile import Task, parse_tasks, size_role
-from . import components
+from . import components, integration
 
 CONFIG_KEYS = [
     "design.approval",
@@ -50,7 +52,7 @@ def config_snapshot(project: Project) -> dict[str, Any]:
 
 
 def load_runs(project: Project) -> list[dict[str, Any]]:
-    """Read the run log; broken lines are skipped.
+    """Read the run log (the main checkout's, which every worktree of the project writes to); broken lines are skipped.
 
     Args:
         project: The project.
@@ -62,7 +64,7 @@ def load_runs(project: Project) -> list[dict[str, Any]]:
         >>> load_runs(project)[0]["kind"]  # doctest: +SKIP
         'turn'
     """
-    p = project.state / "runs.jsonl"
+    p = project.log_state / "runs.jsonl"
     if not p.exists():
         return []
     out = []
@@ -195,7 +197,8 @@ def summary(project: Project) -> dict[str, Any]:
     Returns:
         turns, skill_runs, by_skill and by_model (count, median minutes, average tool calls, average tokens: fresh input plus output),
         close_quality and by_config (count, percent closed without errors, average warnings),
-        task_hours (size → count and median hours) and components (what the sessions started with, see report/components.py).
+        task_hours (size → count and median hours), components (what the sessions started with, see report/components.py)
+        and integrations (works with outside systems beside works without, and each system, see report/integration.py).
 
     Example:
         >>> summary(project)["skill_runs"]  # doctest: +SKIP
@@ -243,6 +246,7 @@ def summary(project: Project) -> dict[str, Any]:
         }
 
     durations = task_durations(project)
+    uses = integration.all_uses(runs)
     return {
         "turns": len(turns),
         "skill_runs": len(skills),
@@ -252,6 +256,7 @@ def summary(project: Project) -> dict[str, Any]:
         "by_config": {k: quality(v) for k, v in by_config.items()},
         "task_hours": {k: {"n": len(v), "median_h": round(median(v), 2)} for k, v in sorted(durations.items())},
         "components": components.usage(runs),
+        "integrations": {"compare": integration.compare(uses), "systems": integration.by_system(uses)},
     }
 
 
@@ -309,6 +314,7 @@ def markdown(project: Project) -> str:
         (msg("Size"), msg("Tasks done"), msg("Median time (h)")),
         [(k, v["n"], v["median_h"]) for k, v in s["task_hours"].items()],
     )
+    _integration_tables(s["integrations"], table, out)
     found = s["components"]
     counted = [r for r in found["rows"] if r["kind"] in components.CALL_KINDS]
     table(
@@ -360,3 +366,63 @@ def markdown(project: Project) -> str:
         ],
     )
     return "\n".join(out).rstrip()
+
+
+def _integration_tables(
+    found: dict[str, Any], table: Callable[[str, tuple[str, ...], list[tuple[Any, ...]]], None], out: list[str]
+) -> None:
+    """Add the outside-systems tables: works with them beside works without, then each system."""
+    if not found["systems"]:
+        return
+    label = {
+        integration.WITH: msg("With outside systems"),
+        integration.ONLY: msg("LanternSpec only"),
+        integration.UNKNOWN: msg("Unknown (older log)"),
+    }
+    table(
+        msg("Outside systems — works done with them beside works done without (medians per work)"),
+        (
+            msg("Works"),
+            msg("Count"),
+            msg("Wall time (min)"),
+            msg("AI worked (min)"),
+            msg("Outside calls (min)"),
+            msg("Waited on outside (min)"),
+            msg("Waited on a person (min)"),
+            msg("Avg failed calls"),
+            msg("First-try pass (%)"),
+            msg("Avg review rounds"),
+        ),
+        [
+            (
+                label[g],
+                v["works"],
+                v["wall_min"],
+                v["worked_min"],
+                v["calls_min"],
+                v["waited_min"],
+                v["person_min"],
+                v["failures"],
+                v["first_try"],
+                v["review_rounds"],
+            )
+            for g, v in found["compare"].items()
+        ],
+    )
+    table(
+        msg("Each outside system"),
+        (msg("System"), msg("Works"), msg("Calls"), msg("Failed"), msg("Failed (%)"), msg("Avg call (s)"), msg("Waited on it (min)")),
+        [
+            (k, v["works"], v["calls"], v["failures"], v["failure_rate"], v["avg_call_s"], v["waited_min"])
+            for k, v in found["systems"].items()
+        ],
+    )
+    out.extend(
+        [
+            msg(
+                "_A work counts every turn between its first task start and its last task finish, in every session and checkout; "
+                "a gap before a turn an outside system opened is waiting on it (lantern.yaml `integrations`)._"
+            ),
+            "",
+        ]
+    )

@@ -188,7 +188,7 @@ def body_context(profile: Profile, tool: str, enums: enums_mod.Enums | None = No
 
     Returns:
         Enum names by role, names from names.yaml (`folder.*` · `file.*` · `section.*` …),
-        every lantern.yaml value by dotted key, and tool, knowledge and team.
+        every lantern.yaml value by dotted key, and tool, knowledge, team and integrations (the outside systems' names).
 
     Example:
         >>> ctx = body_context(Profile(data={"plan": {"max_questions": 3}}), "claude")
@@ -208,6 +208,7 @@ def body_context(profile: Profile, tool: str, enums: enums_mod.Enums | None = No
     ctx["review_subagent"] = tool == "claude" and review_tool in ("", "claude")
     ctx["knowledge"] = bool(profile.knowledge)
     ctx["team"] = profile.team
+    ctx["integrations"] = " · ".join(map(str, profile.get("integrations") or {}))  # the outside systems' names, "" when none
     return ctx
 
 

@@ -78,6 +78,7 @@ class ClaudeHooks:
                 last_message_from_transcript(str(data["agent_transcript_path"]), handback_only=bool(last_message)) or last_message
             )
         tool_input = data.get("tool_input")
+        duration = data.get("duration_ms")
         return HookInput(
             session=str(data.get("session_id") or ""),
             model=str(model or ""),
@@ -91,6 +92,7 @@ class ClaudeHooks:
             agent_type=str(data.get("agent_type") or ""),
             agent_transcript=str(data.get("agent_transcript_path") or ""),
             last_message=last_message,
+            duration_ms=int(duration) if isinstance(duration, int | float) and not isinstance(duration, bool) else None,
         )
 
     def written_paths(self, inp: HookInput) -> list[str]:

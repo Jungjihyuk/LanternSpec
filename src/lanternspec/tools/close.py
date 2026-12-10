@@ -1,5 +1,7 @@
 """`lantern close` — every skill's common close: check → map → debt status → status report → run record → (asked) commit.
 
+Closing /l-build for a work whose tasks are all done also writes the AI retro rows of the outside systems it used.
+
 Works for every tool, with or without agent hooks.
 """
 
@@ -92,11 +94,32 @@ def close(
         )
     from ..report.evaluate import config_snapshot
 
+    if skill == "l-build" and work:
+        lines += _integration_rows(project, work)
     runlog.skill_run(project, skill, start, model, {"work": work, "check": counts, "config": config_snapshot(project)})
     lines.append(msg("✔ Run recorded — {skill}{value} (.lantern/runs.jsonl)", skill=skill, value=" · " + work if work else ""))
     if commit:
         lines.append(commit_work_docs(project, skill, work))
     return lines
+
+
+def _integration_rows(project: Project, work: str) -> list[str]:
+    """Add the AI retro rows of the outside systems a finished work used; the retro is optional, so a failure only warns."""
+    from ..report import retro
+
+    try:
+        added = retro.record_integrations(project, work)
+    except Exception as e:  # noqa: BLE001  the retro is optional: whatever goes wrong in it, the close goes on
+        return [msg("⚠ The AI retro could not be written: {problem}", problem=e)]
+    if not added:
+        return []
+    return [
+        msg(
+            "✔ AI retro — outside systems of {work}: {items} (judge: lantern retro judge <run> <system> …)",
+            work=work,
+            items=", ".join(f"{r.key} ({r.run})" for r in added),
+        )
+    ]
 
 
 def work_doc_paths(project: Project, work: str) -> list[Path]:

@@ -126,6 +126,9 @@ lantern scaffold idea "<짧은 제목>" --kind <유형> --raw "W-012 구현 중 
 lantern retro note W-012-T03 --stuck "무엇에 막혔나" --solved "어떻게 풀었나" --weakness <<retro_weakness.environment>> --remedy <<retro_remedy.tool_link>> --hypothesis "왜 막혔나 한 줄"
 ```
 - 약점 · 보완은 목록의 값만 받는다. 모르겠으면 `--weakness` · `--remedy` · `--hypothesis`를 빼고 막힌 것만 적는다. 확인은 사람이 한다. 바뀐 회고 파일은 그 할 일의 문서와 함께 커밋한다.
+<!-- lantern:if integrations -->
+- 외부 시스템(<<integrations>>) 때문에 막혔거나 돌아갔으면(명령이 기록을 반영하지 않음 · 다른 에이전트와 같은 자원을 씀 · 기다림 등) `--integration <이름>`을 붙인다. 그 시스템을 쓴 사실(호출 · 실패 · 기다린 시간)은 할 일이 모두 끝난 뒤 `lantern close l-build --work W-012`가 회고에 적는다.
+<!-- lantern:endif -->
 - **부채 카드로 만들지 않는다.** 부채(`lantern debt`)는 **사람이** 물었거나 남기기로 고른 것만이다. 사람이 없이 돌 때는 부채 카드를 만들지 않고 아래 후보로만 모은다.
 
 <!-- lantern:if knowledge -->

@@ -71,7 +71,12 @@ DEFAULTS: dict[str, Any] = {
     # material people bring in (lantern ref · /l-ref); outside_rules says the project follows company rules kept outside it
     # terms_detect: what a question about a word the documents use does (manual · ask · auto = collect as a glossary candidate)
     "references": {"rules": [], "terms": [], "domain": [], "exclude": [], "outside_rules": False, "terms_detect": "auto"},
+    # outside systems the agents work with (a workspace running agents, a tracker …): how to recognise them in the run log
+    "integrations": {},
 }
+
+# what an `integrations` system may say (tools/integrations.py reads them)
+INTEGRATION_FIELDS = ("commands", "tools", "prompts", "env")
 
 # allow · deny: folders of the store that are open · closed (learn/knowledge/access.py); deny wins, empty lists leave everything open
 KNOWLEDGE_DEFAULTS: dict[str, Any] = {"type": "obsidian", "path": "", "areas_from": None, "write": "direct", "allow": [], "deny": []}
@@ -381,11 +386,32 @@ def validate(data: dict[str, Any]) -> list[str]:
     problems += _part_problems(data)
     problems += _reference_problems(data)
     problems += _test_problems(data)
+    problems += _integration_problems(data.get("integrations"))
     if get_path(data, "project.team") == "team" and not get_path(data, "project.members"):
         problems.append(msg("project.members: for a team (2 or more), list the owner candidates"))
     if get_path(data, "lantern") != PROFILE_VERSION:
         problems.append(msg("lantern: the file format version must be {profile_version}", profile_version=PROFILE_VERSION))
     return problems
+
+
+def _integration_problems(raw: Any) -> list[str]:
+    """What is wrong with the `integrations` block: each system a mapping of the known fields, each field a list."""
+    if raw is None or raw == {}:
+        return []
+    if not isinstance(raw, dict):
+        return [msg("integrations: must be a mapping of system name → rules")]
+    out: list[str] = []
+    fields = " · ".join(INTEGRATION_FIELDS)
+    for name, body in raw.items():
+        if not isinstance(body, dict):
+            out.append(msg("integrations.{name}: must be a mapping ({fields})", name=name, fields=fields))
+            continue
+        for key, value in body.items():
+            if key not in INTEGRATION_FIELDS:
+                out.append(msg("integrations.{name}.{key}: unknown field ({fields})", name=name, key=key, fields=fields))
+            elif not isinstance(value, list):
+                out.append(msg("integrations.{name}.{key}: must be a list", name=name, key=key))
+    return out
 
 
 def _test_problems(data: dict[str, Any]) -> list[str]:
@@ -788,6 +814,16 @@ def render(data: dict[str, Any]) -> str:
                 s=s(refs.get("terms_detect", "auto")),
             ),
         ]
+    if d.get("integrations"):
+        lines += [
+            "integrations:",
+            msg(
+                "  # outside systems the agents work with — commands · tools · prompts (the message that woke the agent) · "
+                "env, each a list of how it starts (lantern eval · AI retro)"
+            ),
+        ]
+        body = yaml.safe_dump(d["integrations"], allow_unicode=True, sort_keys=False, default_flow_style=None, width=10_000)
+        lines += ["  " + line for line in body.rstrip("\n").split("\n")]
     lines.append("")
     return "\n".join(lines)
 

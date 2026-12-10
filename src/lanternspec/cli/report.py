@@ -112,8 +112,8 @@ def cmd_retro(a: argparse.Namespace) -> int:
         )
         todo = [row for _, row in retro.all_rows(project) if row.work == a.args[0].upper() and not row.judged]
         for row in todo:
-            summary = f"{msg('{tries} tries', tries=row.tries)}, {row.result}"
-            if row.detail:
+            summary = row.detail if row.integration else f"{msg('{tries} tries', tries=row.tries)}, {row.result}"
+            if row.detail and not row.integration:
                 summary += f" — {row.detail}"
             print(f"  · {row.run} {row.key} — {summary}")
         if todo:
@@ -128,7 +128,7 @@ def cmd_retro(a: argparse.Namespace) -> int:
             if not (a.weakness and a.remedy and a.hypothesis):
                 raise CliError(msg("judge needs --weakness, --remedy and --hypothesis"))
             retro.check_judgment(project, a.weakness, a.remedy, a.hypothesis)
-        row = retro.note(project, a.args[0], a.stuck or "", a.solved or "")
+        row = retro.note(project, a.args[0], a.stuck or "", a.solved or "", a.integration or "")
         if judged:
             row = retro.judge(project, row.run, row.key, a.weakness, a.remedy, a.hypothesis, a.suggestion or "")
         print("✔ " + retro.render_row(row, project.names))
@@ -244,6 +244,7 @@ def register(add: Add) -> None:
     p.add_argument("args", nargs="*")
     p.add_argument("--stuck", help=msg("note: what the AI got stuck on, one line"))
     p.add_argument("--solved", help=msg("note: how it got past it, one line"))
+    p.add_argument("--integration", help=msg("note: the outside system that caused it (a name of lantern.yaml integrations, e.g. hide)"))
     p.add_argument("--weakness", help=msg("judge: why the first try was blocked (a value of the weakness list)"))
     p.add_argument("--remedy", help=msg("judge: where fixing it helps (a value of the remedy list)"))
     p.add_argument("--hypothesis", help=msg("judge: the guess, one line"))

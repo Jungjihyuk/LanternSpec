@@ -391,6 +391,29 @@ class Project:
         """The local state folder (`.lantern`)."""
         return self.root / STATE_DIR
 
+    @cached_property
+    def main_root(self) -> Path:
+        """The root of the main checkout when this one is a git worktree of the same project; otherwise the root itself.
+
+        Agents that work in other worktrees of the project (a mission's workers, a parallel build) log what they
+        did to the main checkout, so the record outlives the worktree and every agent of a work is in one log.
+        """
+        common = git_out(["rev-parse", "--path-format=absolute", "--git-common-dir"], self.root)
+        main = Path(common).parent if common else self.root
+        if main != self.root and (main / profile_mod.PROFILE_FILE).exists():
+            return main
+        return self.root
+
+    @property
+    def log_state(self) -> Path:
+        """The state folder that holds the run log: the main checkout's `.lantern` (see main_root)."""
+        return self.main_root / STATE_DIR
+
+    @property
+    def checkout(self) -> str:
+        """This checkout's folder name when it is another worktree of the project; "" for the main checkout."""
+        return "" if self.main_root == self.root else self.root.name
+
     def rel(self, path: Path) -> str:
         """Return a path relative to the project root, for messages.
 

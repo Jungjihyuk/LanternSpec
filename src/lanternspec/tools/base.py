@@ -49,6 +49,7 @@ class HookInput:
         agent_type: For subagent-start · subagent-stop: the sub-agent's name (its definition's `name`).
         agent_transcript: For subagent-stop: the sub-agent's own transcript file ("" when it didn't say).
         last_message: For subagent-stop: what the sub-agent answered last.
+        duration_ms: For post-tool · tool-failure: how long the call ran, when the tool says (None when it doesn't).
 
     Example:
         >>> HookInput(session="s1", prompt="/l-build W-012").prompt
@@ -69,6 +70,7 @@ class HookInput:
     agent_type: str = ""  # the sub-agent's name
     agent_transcript: str = ""  # subagent-stop: the sub-agent's own transcript
     last_message: str = ""  # subagent-stop: its last answer
+    duration_ms: int | None = None  # post-tool · tool-failure: how long the call ran, when the tool says
 
 
 @dataclass

@@ -4,11 +4,11 @@ What each hook does, for every tool alike (a tool adapter only reads its payload
 
 session-start  put the three-line status into the conversation (right after compaction, also the saved progress)
                log the setup the session runs with (run log)
-prompt         which skill started the turn (run log) · tech-question detection · idea detection
+prompt         which skill started the turn, and which outside system woke it (run log) · tech-question detection · idea detection
 pre-tool       (Codex) before the first edit in a part, hand over that part's AGENTS.md
 post-tool      check the format as soon as a docs/ document is written → fix it on the spot if broken
                (tools without pre-tool) hand over a part's AGENTS.md after its first edit
-               count tool calls (run log)
+               count tool calls, and the calls to outside systems with their time (run log)
 feedback       (Antigravity) deliver the document-check result that post-tool could not say right away
 stop           one run-log line per finished answer (with the tokens it spent, when the tool's transcript says)
                suggest /l-sync when code changed but the work documents did not (once per work item, never forced)
@@ -132,8 +132,8 @@ def harness_fields(tool: Tool, project: Project | None = None) -> dict[str, Any]
     Returns:
         The tool's name, its installed version, LanternSpec's version, the settings repository's commit and, under
         `agents`, a short hash of each sub-agent definition file it reads (so a changed reviewer can be told from
-        the log) and, under `components`, the names of the MCP servers, plugins, skills and hook events it starts with;
-        a part that can't be found is "".
+        the log), under `components`, the names of the MCP servers, plugins, skills and hook events it starts with, and
+        under `under`, the outside systems of lantern.yaml `integrations` the session runs under; a part that can't be found is "".
 
     Example:
         >>> harness_fields(get("claude"))["harness"]  # doctest: +SKIP
@@ -148,6 +148,7 @@ def harness_fields(tool: Tool, project: Project | None = None) -> dict[str, Any]
         "harness_config": _commit_of(folder),
         "agents": _agent_hashes(tool, project) if project else {},
         "components": _components(tool, project) if project else {},
+        "under": runlog.under(project) if project else [],
     }
 
 
@@ -271,7 +272,7 @@ def tool_failure(project: Project, tool: Tool, inp: HookInput) -> HookResult:
         ''
     """
     if inp.session:
-        runlog.tool_failed(project, inp.session, inp.tool)
+        runlog.tool_failed(project, inp.session, inp.tool, inp.tool_input, inp.duration_ms)
     return HookResult()
 
 
@@ -292,7 +293,7 @@ def post_tool(project: Project, tool: Tool, inp: HookInput) -> HookResult:
         >>> post_tool(project, tool, HookInput(tool="Write", tool_input={"file_path": "docs/a.md"})).block  # doctest: +SKIP
         ''
     """
-    runlog.tool(project, inp.session, inp.tool, inp.tool_input)
+    runlog.tool(project, inp.session, inp.tool, inp.tool_input, inp.duration_ms)
     if inp.tool not in tool.write_tools:
         return HookResult()
     rules = part_rules(project, tool, inp)  # tools without a pre-tool hook get a part's rules after its first edit

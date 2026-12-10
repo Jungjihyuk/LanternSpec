@@ -342,6 +342,25 @@ LanternSpec을 고치려는 분을 위한 문서입니다. 흐름 · 폴더 · �
   - **스킬 호출도 세기.** 어느 스킬인지가 도구 호출 기록에 없고, 더하면 총 호출 수가 겹쳐 세어집니다. 필요가 확인되면 따로 더합니다.
 - **원본:** `src/lanternspec/tools/claude.py`(`components` · `call_component`), `src/lanternspec/tools/agent_hooks.py`(세션 줄), `src/lanternspec/report/components.py`
 
+### 외부 연동은 사람이 적은 규칙으로 알아보고, 기록은 메인 checkout에 모은다 (`integrations`)
+- **정한 것:** `lantern.yaml`의 `integrations`에 외부 시스템마다 알아보는 법(`commands` · `tools` · `prompts` · `env`)을 적으면, hook이 턴마다 그 시스템의 호출 · 실패 · 걸린 시간(도구가 주는 `duration_ms`)과 턴을 연 시스템을 실행 기록에 남기고, 세션 · 할 일 줄에는 그 시스템 아래에서 돌았는지를 남깁니다. 다른 worktree에서 쓴 줄도 메인 checkout의 `.lantern/runs.jsonl`에 `checkout` 칸과 함께 쌓입니다 (`Project.log_state`). `lantern eval`은 작업을 외부 시스템과 함께 · LanternSpec만 · 알 수 없음으로 나눠 견주고(`report/integration.py`), 할 일이 모두 끝난 작업을 `/l-build`로 마무리하면 시스템마다 AI 회고 항목 하나가 생깁니다.
+- **이유:**
+  - 계기는 Hide 미션으로 돌린 작업에서 할 일 둘이 75분 걸렸는데 실행 기록에는 Conductor의 몇 초짜리 턴만 남아 무슨 일이 있었는지 알 수 없었던 일입니다. 실제로 빠진 것은 셋이었습니다: 일꾼이 일한 worktree에는 hook이 없었고(있었어도 worktree마다 따로 쌓여 worktree와 함께 지워졌을 것이고), 외부 시스템의 호출은 모두 `Bash`로 섞였고, 턴 사이의 빈 시간이 사람을 기다린 것인지 시스템을 기다린 것인지 나눌 수 없었습니다.
+  - 특정 시스템을 코드에 넣지 않습니다. 여러 에이전트를 돌리는 일은 다른 도구가 잘하고 빨리 바뀌는 일이라(위 "직접 만들 것과 다른 도구에 맡길 것") lantern은 그 도구를 알아보는 규칙과 기록만 둡니다. 시스템이 바뀌면 lantern.yaml 몇 줄만 고칩니다.
+  - 기다린 시간은 턴을 연 메시지로 나눕니다. 외부 시스템이 에이전트를 깨울 때 사용자 메시지 자리에 자기 글을 넣는 경우가 많아(Hide 편지는 `🦉 `로 시작합니다) 그 앞의 빈 시간은 그 시스템을 기다린 것으로 볼 수 있습니다. 시스템이 사람을 기다리고 있었는지(예: 화면 확인 요청)는 알 수 없어서, 그것은 회고의 막힌 줄로 사람이 · AI가 적습니다.
+  - 기록은 메인 checkout 한 곳에 둡니다. 한 작업의 모든 에이전트가 한 파일에 있어야 작업 단위로 셀 수 있고, worktree는 일이 끝나면 지워집니다. 설치 상태 · 검토 꾸러미처럼 checkout마다 다른 것은 그대로 각 checkout에 둡니다.
+  - 이 기능 전의 기록은 "LanternSpec만"으로 세지 않고 "알 수 없음"으로 둡니다. 0과 모름을 섞지 않기 위해서입니다.
+- **한계:**
+  - 작업은 할 일의 시작 · 완료 사이로 묶으므로, 동시에 돈 작업은 턴을 나눠 갖고, 할 일을 `lantern task`로 시작 · 완료하지 않은 작업은 셀 수 없습니다.
+  - 호출 시간은 도구가 알려 줄 때만 있습니다 (Claude Code의 `duration_ms`). 알려 주지 않는 도구는 호출 수만 셉니다.
+  - worktree를 만드는 도구가 hook을 설치하지 않으면 그 worktree의 일은 여전히 기록되지 않습니다. lantern은 `lantern doctor`로 알리기만 합니다 — 설치는 worktree를 만드는 도구가 `lantern install`을 부르는 연결 지점으로 둡니다.
+- **버린 대안:**
+  - **worktree마다 따로 쌓고 나중에 합치기.** 합치는 때를 놓치면 worktree와 함께 사라지고, 합치는 명령이 하나 더 생깁니다.
+  - **Hide 미션 데이터(`hide mission show --json`)를 직접 읽는 연결기.** 시스템이 하나뿐인 지금 계약을 만들면 이르고(확장 지점은 두 번째 구현이 생길 때), 미션의 노드 · 검증 기록은 lantern 문서가 원본이 아닙니다.
+  - **pre-tool hook에서 시각을 남겨 호출 시간을 재기.** 도구가 이미 `duration_ms`를 주므로 상태 파일이 하나 더 필요 없습니다.
+  - **MCP 서버를 설정 없이 외부 시스템으로 보기.** MCP 호출은 이미 구성 요소 표가 세고 있어 두 번 셉니다. 외부 시스템인 MCP는 `tools`에 이름을 적어 넣습니다.
+- **원본:** `src/lanternspec/tools/integrations.py`(알아보기), `src/lanternspec/tools/runlog.py`(기록), `src/lanternspec/report/integration.py`(작업마다 합치기), `src/lanternspec/report/retro.py`(회고 항목), `src/lanternspec/core/project.py`(`main_root` · `log_state`)
+
 ### 구성 카드는 결정 기록 옆의 새 양식으로, 더하는 때에 기준을 적는다 (`lantern scaffold component`)
 - **정한 것:** MCP 서버 · 플러그인 · 스킬 · hook을 더할 때 왜 더했는지 · 기대하는 효과 · 측정 · 대가 · 검토 시점을 한 장(`CMP-001 …`)에 적습니다. 결정 기록 폴더에 두고, 상태는 지켜봄 · 유지 · 뺌입니다. 대화를 시작할 때 처음 보는 MCP 서버 · 플러그인이 있으면 AI가 사용자에게 카드를 남길지 한 번 묻게 합니다 (`tools/components.py`).
 - **이유:**

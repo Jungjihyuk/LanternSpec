@@ -126,6 +126,9 @@ When **you** got stuck while building and had to retry or change the approach (h
 lantern retro note W-012-T03 --stuck "what it got stuck on" --solved "how it was solved" --weakness <<retro_weakness.environment>> --remedy <<retro_remedy.tool_link>> --hypothesis "why, one line"
 ```
 - The weakness and the remedy accept only the values of their lists. If you are not sure, leave out `--weakness` · `--remedy` · `--hypothesis` and write only what it got stuck on. A person confirms. Commit the changed retro file with that task's documents.
+<!-- lantern:if integrations -->
+- When an outside system (<<integrations>>) made you stuck or take a detour (a command didn't reflect your record · another agent used the same resource · waiting …), add `--integration <name>`. The facts of using it (calls · failures · time waited) are written to the retro by `lantern close l-build --work W-012` once every task is done.
+<!-- lantern:endif -->
 - **Don't make it a debt card.** Debt (`lantern debt`) is only what **a person** asked or chose to keep. When no person is there, make no debt cards; collect candidates as below.
 
 <!-- lantern:if knowledge -->
