@@ -341,7 +341,7 @@ Selects design principles and code conventions from curated tables based on the 
 
 ### Build mode & evaluation
 - **Per-axis recommendations (`lantern build-mode suggest`)**: analyzes codebase size, active works, test coverage and past runs to recommend one axis at a time — **loop scope** (per-task check vs. auto-loop until acceptance tests pass, `--apply`), **task delegation** (`[P]` sub-agents) and **parallel works** (worktrees).
-- **AI evaluation (`lantern eval`)**: compares cost (time · tool calls) and quality (wrap-up format errors) across skills, models and settings. For Claude Code it also tracks MCP server and plugin calls/failures; record why each component was added on a component card (`lantern scaffold component`).
+- **AI evaluation (`lantern eval`)**: compares cost (time · tool calls) and quality (wrap-up format errors) across skills, models and settings. For Claude Code it also tracks MCP server and plugin calls/failures; record why each component was added on a component card (`lantern scaffold component`). It also compares works done with an outside system (`lantern integrations add hide`) against works done with LanternSpec only.
 
 ### Design tools & screen verification
 - **Design System (`3. Current State/Rules/Design System.md`)**: captures shared colors, typography, spacing and components for UI projects (read by `/l-design` before mockups) and follows `DESIGN.md` if already present in the repo.
@@ -381,7 +381,7 @@ checks     check [--changed] [--epic W-012] · check-pr · lint [--ci] · check-
 work       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare
            work branch|start|list|overlap|finish|archive|stage|flow · plan understand · design approve · loop start|attempt|finish|status · review pack|record|status · unit-log add · idea find|status
 learning   knowledge search|read|propose|write|areas|properties|setup · debt find|new|ask|resolve|promote|practice|known|status|list
-reports    report [--views] [--summary] · status · resume [--session] [--more] · scan [--tests] [--ci] · sync adopt · eval · retro add|note|judge|confirm|review|show · obsidian plugins
+reports    report [--views] [--summary] · status · resume [--session] [--more] · scan [--tests] [--ci] · sync adopt · eval · retro add|note|judge|confirm|review|show · integrations list|add|remove · obsidian plugins
 templates  template list|show|lint|level|bump|outdated|diff|usage|new|migrate · legacy adopt [--apply]|todos · migrate openspec [--apply]
 references ref list|check|index|read · tag|exclude|rules · terms|term|glossary|candidate · domain|describe|attach · convert [--apply]|preview
 git        hooks install|uninstall|status · docs-mode local|shared

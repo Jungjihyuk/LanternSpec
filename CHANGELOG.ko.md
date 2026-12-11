@@ -7,6 +7,22 @@
 
 ## [Unreleased]
 
+업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-build` 스킬, hook, Obsidian 칸반 플러그인을 갱신한다)
+
+### 추가
+- **외부 시스템과의 작업 기록** — AI가 외부 시스템(예: Hide)과 함께 일하면 실행 기록에 시스템별 호출 · 실패 · 호출 시간, 그 시스템이 연 턴과 그 앞에서 기다린 시간, 세션 · 할 일이 그 시스템 아래에서 돌았는지가 남는다
+- **`lantern integrations list|add|remove`** — 외부 시스템을 등록하고 뺀다. 알려진 시스템(지금은 `hide`)은 이름만 쓰면 되고 `lantern.yaml`의 `integrations:`에 이름만 남는다. 다른 시스템은 `--command` · `--tool` · `--prompt` · `--env`로 알아보는 법을 적는다
+- **등록 질문** — 등록하지 않은 알려진 시스템 안에서 세션이 시작되면 AI가 등록할지 한 번 묻는다
+- **AI 회고의 외부 연동 줄** — 작업을 마무리하면 그 작업이 쓴 외부 시스템마다 호출 · 실패 · 호출 시간 · 기다린 시간 · AI가 일한 시간 · 전체 시간을 한 줄로 남긴다. 외부 시스템 때문에 막힌 일은 `lantern retro note … --integration <시스템>`으로 적는다
+- **`lantern eval`의 외부 연동 절** — 외부 시스템과 함께 한 작업 · LanternSpec만으로 한 작업 · 기록이 없어 알 수 없는 작업을 나눠 걸린 시간 · AI가 일한 시간 · 외부 대기 · 사람 대기 · 실패 · 첫 시도 통과율 · 리뷰 회차를 비교하고, 시스템별 합계도 보여 준다
+- **worktree hook 경고** — worktree에 AI 도구의 hook 설정이 없으면(git이 추적하지 않으면) 그 checkout의 에이전트가 기록되지 않는다고 `lantern doctor`와 `lantern integrations add`가 알린다
+
+### 바뀜
+- **실행 기록을 메인 checkout 한 곳에** — worktree에서 일한 에이전트의 기록도 메인 checkout의 `.lantern/runs.jsonl`에 쌓인다. 줄마다 어느 checkout에서 썼는지 적히고, worktree를 지워도 기록이 남는다
+
+### 고침
+- **칸반 작업 카드를 누르면 머리만 보이던 문제** — 0.6.2에서 설계 승인 날짜가 있는 작업의 창이 진행 현황 · 다음 단계 · 할 일 표 없이 멈췄다. 이제 다시 다 보인다
+
 ## [0.6.2] - 2026-12-08
 
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (Obsidian 칸반 플러그인을 갱신한다. 그 뒤 `lantern report`를 한 번 실행하면 새 문구가 들어간다)

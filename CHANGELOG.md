@@ -7,6 +7,22 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill, the hooks and the Obsidian kanban plugin)
+
+### Added
+- **Work with outside systems is recorded** — when the AI works with an outside system (e.g. Hide), the run log keeps each system's calls · failures · time in calls, the turns that system opened and the wait before them, and whether a session or task ran under that system
+- **`lantern integrations list|add|remove`** — register and remove outside systems. A known system (for now `hide`) needs only its name, and only the name goes into `integrations:` in `lantern.yaml`; for others, say how to recognise them with `--command` · `--tool` · `--prompt` · `--env`
+- **Registration question** — when a session starts inside a known system that is not registered, the AI asks once whether to register it
+- **Outside-system rows in the AI retro** — when a work wraps up, each outside system it used gets one row: calls · failures · time in calls · time waiting on it · time the AI worked · total time. Note what an outside system got you stuck on with `lantern retro note … --integration <system>`
+- **Outside-systems section in `lantern eval`** — compares works done with outside systems · with LanternSpec only · unknown (no record) by elapsed time · AI working time · outside wait · person wait · failures · first-try pass rate · review rounds, with totals per system
+- **Worktree hook warning** — when a worktree has no hook settings for the AI tool (git does not track them), `lantern doctor` and `lantern integrations add` warn that agents in that checkout are not recorded
+
+### Changed
+- **One run log in the main checkout** — agents working in worktrees now log to the main checkout's `.lantern/runs.jsonl`. Each line says which checkout wrote it, and the log survives removing a worktree
+
+### Fixed
+- **Clicking a kanban work card showed only its header** — in 0.6.2 the window of a work with a design approval date stopped before the progress, next step and task table. They show again
+
 ## [0.6.2] - 2026-12-08
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the Obsidian kanban plugin; run `lantern report` once afterwards to bring in the new labels)
