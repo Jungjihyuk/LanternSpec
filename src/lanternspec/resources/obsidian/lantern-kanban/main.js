@@ -35,6 +35,7 @@ function make(parent, className, text) {
 }
 
 const fill = (template, values) => template.replace(/\{(\w+)\}/g, (whole, key) => (key in values ? String(values[key]) : whole));
+const dateLabel = (text, labels) => fill(labels.date, { m: Number(text.slice(5, 7)), d: Number(text.slice(8, 10)) });
 
 // "34분", "1시간 20분", "2일 3시간": the two largest units, in the report's language.
 function duration(minutes, labels) {

@@ -206,6 +206,25 @@ def test_the_kanban_plugin_ships_and_never_writes():
     assert not any(call in code for call in ("vault.process(", ".modify(", ".create(", ".append(", ".delete(", ".rename("))
 
 
+def test_the_plugins_call_only_names_they_define():
+    """A helper renamed or dropped while another place still calls it breaks the drawing halfway (the task window)."""
+    import re
+
+    from lanternspec import resources
+
+    builtins = {"Boolean", "Date", "Map", "Notice", "Number", "ResizeObserver", "Set", "String", "catch", "clearTimeout"}
+    builtins |= {"if", "for", "while", "switch", "return", "require", "requestAnimationFrame", "setTimeout", "super"}
+    for plugin in ("lantern-kanban", "lantern-timeline"):
+        code = dict(resources.iter_files(f"obsidian/{plugin}"))["main.js"].read_text(encoding="utf-8")
+        code = re.sub(r"//[^\n]*|`(?:[^`\\]|\\.)*`|\"(?:[^\"\\]|\\.)*\"", '""', code)  # comments and strings say nothing
+        code = re.sub(r"\\[a-zA-Z]", " ", code)  # escapes inside regular expressions, like \\n(
+        called = set(re.findall(r"(?<![\w.$])([A-Za-z_]\w*)\s*\(", code))
+        defined = set(re.findall(r"(?:function|const|let|var|class)\s+([A-Za-z_]\w*)", code))
+        defined |= set(re.findall(r"^\s+([A-Za-z_]\w*)\s*\([^)]*\)\s*\{", code, re.M))
+        defined |= set(re.findall(r"\basync\s+([A-Za-z_]\w*)\s*\(", code))
+        assert called - defined - builtins == set(), plugin
+
+
 def test_the_kanban_board_shows_every_work_and_a_plugin_turned_off_stays_off(repo):
     plugin, report = _timeline_project(repo)
     dataview = repo.root / "docs/.obsidian/plugins/dataview"
