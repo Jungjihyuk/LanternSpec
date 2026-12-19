@@ -7,6 +7,18 @@
 
 ## [Unreleased]
 
+업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-report` 스킬과 Obsidian 타임라인 플러그인을 갱신한다. 그 뒤 `lantern report`를 한 번 실행하면 HTML 파일이 생긴다)
+
+### 추가
+- **Obsidian 없이 보는 칸반 · 타임라인** — `lantern report`가 `.lantern/kanban.html`과 `.lantern/timeline.html`도 만든다. 브라우저나 AI 앱의 브라우저 창에서 열면 Obsidian과 같은 화면이 나온다. 작업이 바뀔 때마다 다시 만들어지므로 새로고침하면 되고, git에는 올라가지 않는다. 보기 전용이라 일정을 끌어서 바꾸는 것은 Obsidian에서 한다
+- **`/l-report`가 화면을 열어 준다** — 칸반이나 타임라인을 보고 싶다고 하면 AI가 그 파일을 대화가 열려 있는 앱의 브라우저 창에, 없으면 기본 브라우저에 연다
+- **Orca · T3 Code · Herdr를 이름만으로 등록** — `lantern integrations add orca`(또는 `t3code` · `herdr`)처럼 이름만 쓰면 호출과 기다린 시간이 기록된다. 등록하지 않은 채 이 도구 안에서 세션을 시작하면 AI가 등록할지 한 번 묻는다. Orca의 여러 건 알림과 Herdr 터미널판의 메시지는 알아보지 못해, 그 앞의 대기는 사람을 기다린 시간으로 센다
+
+### 고침
+- **AI가 일한 시간이 0분이나 너무 짧게 나오던 문제** — 첫 할 일 시작 전에 열렸거나 마지막 할 일 완료 뒤에 끝난 턴이 `lantern eval`의 다른 도구와 함께 쓴 효과 비교와 AI 회고에서 통째로 빠졌다. 이제 작업 시간과 겹치는 만큼 센다. `lantern eval`은 지난 작업도 남은 기록으로 다시 계산하지만, 이미 적힌 AI 회고의 줄은 바뀌지 않는다
+- **AI 회고에 작업을 마무리하는 턴이 빠지던 문제** — 아직 끝나지 않은 그 턴의 호출 · 실패 · 시간도 함께 센다
+- **타임라인의 접기 표시가 보이지 않던 문제** — 작업 이름 앞의 ▸ ▾가 다시 보인다
+
 ## [0.6.3] - 2026-12-11
 
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-build` 스킬, hook, Obsidian 칸반 플러그인을 갱신한다)

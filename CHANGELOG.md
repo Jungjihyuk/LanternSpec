@@ -7,6 +7,18 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-report` skill and the Obsidian timeline plugin; run `lantern report` once afterwards to create the HTML files)
+
+### Added
+- **Kanban and timeline without Obsidian** — `lantern report` also writes `.lantern/kanban.html` and `.lantern/timeline.html`. Open them in any browser or in an AI app's browser pane to see the same charts as in Obsidian. They are rewritten whenever a work changes, so just reload, and they stay out of git. They are for looking only; drag tasks to plan them in Obsidian
+- **`/l-report` opens the chart for you** — ask to see the kanban or the timeline and the AI opens that file in the browser pane of the app the conversation is in, else in the default browser
+- **Register Orca · T3 Code · Herdr by name alone** — with just `lantern integrations add orca` (or `t3code` · `herdr`), calls and waiting time are recorded. When a session starts inside one of these tools and it is not registered, the AI asks once whether to register it. Orca notices covering several messages and messages from the terminal version of Herdr cannot be recognised, so the wait before them counts as waiting on a person
+
+### Fixed
+- **AI working time showing 0 minutes or far too little** — a turn that opened before the first task started or ended after the last task was done was dropped entirely from the AI retro and from `lantern eval`'s comparison of works done with and without other tools. It now counts for the part that overlaps the work. `lantern eval` recalculates past works from the log it has, but AI retro rows already written do not change
+- **The turn that wraps up a work was missing from the AI retro** — the calls · failures · time of that still-running turn are now counted too
+- **The timeline's fold marks were not showing** — the ▸ ▾ before each work's name are back
+
 ## [0.6.3] - 2026-12-11
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill, the hooks and the Obsidian kanban plugin)
