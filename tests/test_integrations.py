@@ -139,6 +139,31 @@ def test_the_gaps_go_to_the_system_or_the_person_that_opened_the_next_turn():
     assert use.group == integration.WITH and use.wall == 55 * 60
 
 
+def test_a_turn_that_wraps_the_whole_work_counts_for_the_part_inside_it():
+    calls = {"hide": {"calls": 2, "failures": 1, "ms": 3000}}
+    runs = [
+        _turn("c", "17:30:57", "18:45:00", integrations=calls, failures={"Bash": 1}),  # one /l-build: opens before, ends after
+        _task("start", "17:31:11"),
+        _task("done", "17:39:09"),
+    ]
+    use = integration.work_use(runs, "W-1")
+    assert use.worked == use.wall == 7 * 60 + 58
+    assert (use.systems, use.failures, use.waited_person) == (calls, 1, 0)
+
+
+def test_a_turn_over_one_edge_counts_up_to_the_edge_and_a_turn_outside_does_not():
+    runs = [
+        _turn("c", "09:00:00", "09:30:00"),  # before the work
+        _turn("c", "09:50:00", "10:05:00"),  # 5 minutes inside
+        _task("start", "10:00:00"),
+        _turn("c", "10:15:00", "10:45:00", trigger="hide"),  # 5 minutes inside, after a 10-minute wait
+        _task("done", "10:20:00"),
+        _turn("c", "11:00:00", "11:30:00"),  # after the work
+    ]
+    use = integration.work_use(runs, "W-1")
+    assert (use.worked, use.waited, use.waited_person) == (10 * 60, {"hide": 10 * 60}, 0)
+
+
 def test_old_logs_are_unknown_not_lanternspec_only():
     plain = [_task("start", "10:00:00"), _turn("c", "10:00:00", "10:10:00"), _task("done", "10:20:00")]
     old = [{k: v for k, v in r.items() if k != "checkout"} for r in plain]
@@ -206,6 +231,18 @@ def test_closing_a_finished_build_writes_one_retro_row_per_system(repo, hide_wor
     repo("retro", "judge", row.run, "hide", "--weakness", "환경", "--remedy", "연결 도구", "--hypothesis", "기다림이 길었다")
     assert _retro_rows(repo)[0].judged
     assert not retro.problems(hide_work, (docs(repo) / "4. 운영 기록" / "AI 회고" / f"{today()[:7]}.md").read_text(encoding="utf-8"))
+
+
+def test_the_retro_counts_the_turn_that_is_still_running(repo, hide_work):
+    # /l-build closes the work inside its own turn, before the stop hook writes that turn to the run log
+    _hook(hide_work, "prompt", {"session_id": "c2", "prompt": "/l-build W-001"})
+    command = {"command": "hide letter send w1 done"}
+    _hook(hide_work, "post-tool", {"session_id": "c2", "tool_name": "Bash", "tool_input": command, "duration_ms": 1000})
+    repo("task", "done", "W-001-T01")
+    repo("close", "l-build", "--work", "W-001", "--no-check")
+    assert _retro_rows(repo)[0].detail.startswith("호출 2 · 실패 0")
+    _hook(hide_work, "stop", {"session_id": "c2"})
+    assert runlog.open_turns(hide_work) == []  # in the log now: never counted twice
 
 
 def test_a_stuck_note_can_name_the_system_that_caused_it(repo, hide_work):

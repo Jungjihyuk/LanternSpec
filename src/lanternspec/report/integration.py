@@ -1,9 +1,13 @@
 """Add up, per work, what the agents did with outside systems — so a work done with them can be compared with one done without.
 
 A work's span runs from its first task start to its last task finish (the `task` lines of the run log). Every turn
-of every session and checkout inside that span counts for the work: the time the AI worked, the calls to each outside
-system (lantern.yaml `integrations`) with their time, and the gaps between turns — a gap before a turn an outside
-system opened is time spent waiting on that system, any other gap is time spent waiting on a person.
+of every session and checkout that overlaps that span counts for the work: the time the AI worked, the calls to each
+outside system (lantern.yaml `integrations`) with their time, and the gaps between turns — a gap before a turn an
+outside system opened is time spent waiting on that system, any other gap is time spent waiting on a person.
+
+One `/l-build` is often a single turn that opens before the first task starts and ends after the last one is done, so
+a turn over an edge of the span counts for the part inside it. The log keeps calls and failures per turn, not per
+moment, so those count whole: they can include a few made just before or after the span.
 
 Two works built at the same time share their turns; the numbers are for comparing ways of working, not for billing.
 
@@ -38,7 +42,7 @@ class WorkUse:
         end: The last task finish.
         known: Whether the run log was written by a version that records outside systems (its task lines say
             which checkout wrote them); an older log can't tell "none" from "not recorded".
-        worked: Seconds the AI worked (the turns added up, over every session).
+        worked: Seconds the AI worked inside the span (the turns added up, over every session).
         waited_person: Seconds between turns a person opened.
         waited: Outside system → seconds between turns that system opened.
         systems: Outside system → {"calls", "failures", "ms"}.
@@ -99,7 +103,8 @@ def work_use(runs: list[dict[str, Any]], work: str) -> WorkUse | None:
     """Add up what one work's span holds.
 
     Args:
-        runs: The run-log lines (report/evaluate.py load_runs).
+        runs: The run-log lines (report/evaluate.py load_runs), with the turns still running when they should count
+            (tools/runlog.py open_turns).
         work: The work, e.g. "W-032".
 
     Returns:
@@ -129,8 +134,8 @@ def work_use(runs: list[dict[str, Any]], work: str) -> WorkUse | None:
         if r.get("kind") != "turn":
             continue
         a, b = _at(r.get("start")), _at(r.get("end"))
-        if a and b and use.start <= a and b <= use.end:
-            by_session[str(r.get("session") or "")].append((a, b, r))
+        if a and b and a <= use.end and b >= use.start:
+            by_session[str(r.get("session") or "")].append((max(a, use.start), min(b, use.end), r))
     checkouts: set[str] = set()
     for turns in by_session.values():
         turns.sort(key=lambda t: t[0])

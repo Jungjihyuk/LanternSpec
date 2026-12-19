@@ -675,6 +675,7 @@ def record_integrations(project: Project, work_id: str) -> list[Row]:
 
 def _integration_rows(project: Project, work_id: str) -> list[Row]:
     """The outside-system rows of a work whose tasks are all done; empty otherwise."""
+    from ..tools.runlog import open_turns
     from .evaluate import load_runs
     from .integration import work_use
 
@@ -683,7 +684,8 @@ def _integration_rows(project: Project, work_id: str) -> list[Row]:
     tasks = parse_tasks(read(tasks_doc), project.names) if tasks_doc and tasks_doc.exists() else []
     if not tasks or not all(t.done for t in tasks):
         return []
-    use = work_use(load_runs(project), work_id)
+    # `lantern close` runs inside the turn that built the work, and that turn is not in the log until it ends
+    use = work_use(load_runs(project) + open_turns(project), work_id)
     return rows_from_use(use, now_iso()) if use else []
 
 

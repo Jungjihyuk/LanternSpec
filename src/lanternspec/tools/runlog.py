@@ -298,6 +298,36 @@ def stop(project: Project, session: str, model: str | None = None, tokens: dict[
     return record
 
 
+def open_turns(project: Project) -> list[dict[str, Any]]:
+    """Read the turns of this checkout that have not ended, in the shape of the log's `turn` lines.
+
+    A turn is written to the log when it stops, so what runs inside it (`lantern close`) can't find it there. Its end
+    is the last time a hook saw it, so a session that died without stopping counts only as far as it got.
+
+    Args:
+        project: The project.
+
+    Returns:
+        One record per session in the middle of a turn; empty when none is.
+
+    Example:
+        >>> open_turns(project)[0]["kind"]  # doctest: +SKIP
+        'turn'
+    """
+    out = []
+    for p in sorted((project.state / "runs-state").glob("*.json")):
+        try:
+            data = json.loads(p.read_text(encoding="utf-8"))
+            seen = _dt.datetime.fromtimestamp(p.stat().st_mtime).astimezone()
+        except (OSError, json.JSONDecodeError):
+            continue
+        if data.get("start"):
+            kept = {k: data[k] for k in ("failures", "integrations", "trigger") if data.get(k)}
+            turn = {"kind": "turn", "session": data.get("session"), "start": data["start"], "end": seen.isoformat(timespec="seconds")}
+            out.append({**turn, "checkout": project.checkout, **kept})
+    return out
+
+
 def _add_turn_to_run(
     project: Project, session: str, data: dict[str, Any], record: dict[str, Any], end: str, tokens: dict[str, int] | None
 ) -> dict[str, Any] | None:
