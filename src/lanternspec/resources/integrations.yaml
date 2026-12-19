@@ -15,3 +15,27 @@ hide:
   commands: ["hide "]
   prompts: ["🦉 "]
   env: ["HIDE_PANE_ID"]
+
+# Orca (stablyai/orca). 알림에는 메시지 수가 들어가 시작 글이 달라진다 — 한 건일 때만 알아본다.
+orca:
+  commands: ["orca "]
+  prompts:
+    - "You are working inside Orca, a multi-agent IDE."
+    - "──── From: "
+    - "You have 1 orchestration message"
+    - "You have 1 new orchestration message"
+  env: ["ORCA_PANE_KEY"]
+
+# T3 Code (pingdotgg/t3code). 위임한 일이 끝나면 앱이 스레드를 깨운다.
+t3code:
+  commands: ["t3 "]
+  tools: ["mcp__t3-code__"]
+  prompts: ["Delegated task ", "Delegated tasks "]
+  env: ["T3CODE_THREAD_ID"]
+
+# Herdr는 둘이다: 데스크톱 앱(엔진 herdr-core, 명령 hc)과 예전 터미널판(명령 herdr).
+# 터미널판은 다른 에이전트의 글을 표시 없이 입력해, 깨운 것이 사람인지 Herdr인지 알 수 없다.
+herdr:
+  commands: ["hc ", "herdr-app ", "herdr "]
+  prompts: ["<hc from=", "<hc>"]
+  env: ["HC_TERMINAL_ID", "HERDR_ENV"]

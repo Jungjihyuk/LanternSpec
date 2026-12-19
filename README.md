@@ -341,7 +341,7 @@ Selects design principles and code conventions from curated tables based on the 
 
 ### Build mode & evaluation
 - **Per-axis recommendations (`lantern build-mode suggest`)**: analyzes codebase size, active works, test coverage and past runs to recommend one axis at a time — **loop scope** (per-task check vs. auto-loop until acceptance tests pass, `--apply`), **task delegation** (`[P]` sub-agents) and **parallel works** (worktrees).
-- **AI evaluation (`lantern eval`)**: compares cost (time · tool calls) and quality (wrap-up format errors) across skills, models and settings. For Claude Code it also tracks MCP server and plugin calls/failures; record why each component was added on a component card (`lantern scaffold component`). It also compares works done with an outside system (`lantern integrations add hide`) against works done with LanternSpec only.
+- **AI evaluation (`lantern eval`)**: compares cost (time · tool calls) and quality (wrap-up format errors) across skills, models and settings. For Claude Code it also tracks MCP server and plugin calls/failures; record why each component was added on a component card (`lantern scaffold component`). It also compares works done with an outside system (`lantern integrations add hide`; `orca` · `t3code` · `herdr` are known by name too) against works done with LanternSpec only.
 
 ### Design tools & screen verification
 - **Design System (`3. Current State/Rules/Design System.md`)**: captures shared colors, typography, spacing and components for UI projects (read by `/l-design` before mockups) and follows `DESIGN.md` if already present in the repo.

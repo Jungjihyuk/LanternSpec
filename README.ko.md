@@ -341,7 +341,7 @@ flowchart LR
 
 ### 구현 방식 & 평가
 - **축별 구현 방식 추천 (`lantern build-mode suggest`)**: 코드 크기 · 진행 중 작업 · 테스트 유무 · 지난 실행 기록을 보고 **반복 범위**(할 일마다 확인 ↔ 수락 기준 통과까지 자동 반복, `--apply`), **할 일 나눠 맡기기**(`[P]` 서브 에이전트), **작업 동시 진행**(worktree) 세 축을 따로 추천한다.
-- **AI 작업 평가 (`lantern eval`)**: 실행 기록으로 스킬 · 모델 · 설정별 비용(시간 · 도구 호출)과 결과(마무리 때 양식 오류)를 비교한다. Claude Code에서는 MCP 서버 · 플러그인의 호출 · 실패 수도 보여 주며, 도입 이유와 기대는 구성 카드(`lantern scaffold component`)에 남긴다. 외부 시스템(`lantern integrations add hide`)과 함께 한 작업을 LanternSpec만으로 한 작업과 나눠 비교한다.
+- **AI 작업 평가 (`lantern eval`)**: 실행 기록으로 스킬 · 모델 · 설정별 비용(시간 · 도구 호출)과 결과(마무리 때 양식 오류)를 비교한다. Claude Code에서는 MCP 서버 · 플러그인의 호출 · 실패 수도 보여 주며, 도입 이유와 기대는 구성 카드(`lantern scaffold component`)에 남긴다. 외부 시스템(`lantern integrations add hide`, `orca` · `t3code` · `herdr`도 이름만으로 등록)과 함께 한 작업을 LanternSpec만으로 한 작업과 나눠 비교한다.
 
 ### 디자인 도구 · 화면 확인
 - **디자인 시스템 (`3. 현재 상태/규칙/디자인 시스템.md`)**: 화면이 있는 프로젝트에 색 · 글꼴 · 간격 · 공통 부품을 기록하고(`/l-design`이 시안 전에 읽음), 저장소에 표준 `DESIGN.md`가 있으면 그 파일을 기준으로 삼는다.

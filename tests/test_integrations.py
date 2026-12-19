@@ -14,7 +14,7 @@ from lanternspec.core import profile
 from lanternspec.core.names import load as load_names
 from lanternspec.core.project import Project, today
 from lanternspec.report import evaluate, integration, retro
-from lanternspec.tools import agent_hooks, get, runlog
+from lanternspec.tools import agent_hooks, get, integrations, runlog
 
 HIDE = {"hide": {"commands": ["hide "], "prompts": ["🦉 "], "env": ["HIDE_PANE_ID"]}}
 
@@ -277,6 +277,52 @@ def test_a_known_system_is_named_by_name_alone(repo):
     _hook(project, "stop", {"session_id": "c1"})
     (turn,) = [r for r in _lines(project) if r["kind"] == "turn"]
     assert turn["trigger"] == "hide" and turn["integrations"]["hide"]["calls"] == 1  # the rules came from the list
+
+
+@pytest.mark.parametrize(
+    ("system", "env", "calls", "woken"),
+    [
+        (
+            "orca",
+            ["ORCA_PANE_KEY"],
+            ["orca orchestration check", "cd app && orca worktree list"],
+            [
+                "You are working inside Orca, a multi-agent IDE. You are a dispatched worker. Your task ID is: t1",
+                "\nYou have 1 orchestration message. Run `orca orchestration check`.\n",
+                "──── From: CLAUDE (term-1) (worker_done) ────\nSubject: done",
+            ],
+        ),
+        (
+            "t3code",
+            ["T3CODE_THREAD_ID"],
+            ["t3 thread list"],
+            [
+                "Delegated task k1 reached a terminal state. Use task_status with taskId k1 to read the result.",
+                "Delegated tasks k1, k2 reached terminal states. Use task_status with each taskId to read the results.",
+            ],
+        ),
+        (
+            "herdr",
+            ["HC_TERMINAL_ID", "HERDR_ENV"],  # the desktop app's core, and the older terminal multiplexer
+            ["hc send t3 done", "herdr agent list"],
+            ['<hc from="t7 review">Two bugs in x.rs</hc>', "<hc>t1 reviewer exited (exit 3). Read: hc read t1</hc>"],
+        ),
+    ],
+)
+def test_the_list_recognises_each_known_workspace_and_nothing_else(system, env, calls, woken):
+    known = integrations.known()
+    assert [integrations.under({name: "1"}, known) for name in env] == [[system]] * len(env)
+    assert [integrations.classify_call("Bash", {"command": c}, known) for c in calls] == [system] * len(calls)
+    assert [integrations.classify_prompt(p, known) for p in woken] == [system] * len(woken)
+
+
+def test_the_list_takes_a_persons_words_and_other_commands_for_neither():
+    known = integrations.known()
+    assert integrations.classify_call("mcp__t3-code__delegate_task", {}, known) == "t3code"
+    for command in ("echo orca t3 hc herdr", "hcloud server list", "t3x build", "git status"):
+        assert integrations.classify_call("Bash", {"command": command}, known) == ""
+    for words in ("계속 진행해줘", "You have a bug in the login form", "orca로 나눠서 해줘"):
+        assert integrations.classify_prompt(words, known) == ""
 
 
 def test_an_unknown_system_needs_its_rules_and_a_field_can_be_replaced(repo):
