@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-19
+
 ### 추가
 - **Orca · T3 Code · Herdr를 이름만으로 등록** — `lantern integrations add orca`(또는 `t3code` · `herdr`)처럼 이름만 쓰면 호출과 기다린 시간이 기록된다. 등록하지 않은 채 이 도구 안에서 세션을 시작하면 AI가 등록할지 한 번 묻는다. Orca의 여러 건 알림과 Herdr 터미널판의 메시지는 알아보지 못해, 그 앞의 대기는 사람을 기다린 시간으로 센다
 
@@ -471,7 +473,8 @@
   Rust · Go)와 규모로 코드 컨벤션을 기준표대로 골라 `AGENTS.md`와 `개발 원칙.md`에 넣는다 (`principles`, `lint`)
 - **작업 방식 · 평가** — 하네스 · 루프 · 그래프 추천(`harness suggest`), 실행 기록으로 스킬 · 모델 · 설정 비교(`eval`)
 
-[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.0...v0.6.1
