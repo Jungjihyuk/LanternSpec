@@ -42,6 +42,7 @@ Open the `docs/` folder as an Obsidian vault and your project's flow, schedule a
 - **Stage bars and real time** — each work row shows when planning, design, task breakdown and build took place. Completed tasks show actual duration; active tasks render as striped bars extending to the vertical "now" line.
 - **Fine-grained scale & folded idle gaps** — automatically scales to 5m–1h columns so fast AI bursts still read like a clear staircase, while idle gaps collapse into hatched strips (`⋯ 15 h ⋯`). Works that finished before the visible days fold into one `N earlier works ▸` row, so the chart doesn't grow taller as works pile up.
 - **Dependencies & drag-to-plan** — `[after::]` prerequisites appear as curved arrows. Undated tasks wait with their size (`T05 · 1h`) in the right-hand **No date yet** column — drag one onto a slot or resize its ends to write `[planned::]` and `[due::]` directly back into `Tasks.md`.
+- **Works without Obsidian** — like the kanban, the chart is also written as a single file, `.lantern/timeline.html`. That file is for looking only; drag tasks to plan them in Obsidian.
 
 ### 3. Status Report & Debt Status — 3-line summary and 🧠 Understanding · 🛠 Competency · 🧱 Technical debt
 

@@ -32,6 +32,7 @@ IGNORED = (
     "components-seen.json",
     "knowledge-notion.json",
     "kanban.html",
+    "timeline.html",
 )  # personal records, never committed
 
 

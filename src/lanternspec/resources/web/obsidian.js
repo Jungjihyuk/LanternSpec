@@ -1,6 +1,7 @@
-// Stands in for the little of Obsidian that the Lantern Kanban plugin uses, so a plain browser runs the plugin's own code.
-// report/page.py puts this before the plugin in one HTML file. Nothing here knows what the plugin draws.
-// Whatever the plugin starts using from Obsidian has to be added here (tests/test_page.py names what is missing).
+// Stands in for the little of Obsidian that the Lantern plugins use, so a plain browser runs their own code.
+// report/page.py puts this before one plugin in one HTML file. Nothing here knows what a plugin draws.
+// A page is for looking only: what a plugin needs to change documents (Notice · TFile · the vault) is not here.
+// Whatever else a plugin starts using from Obsidian has to be added here (tests/test_page.py names what is missing).
 Object.assign(Element.prototype, {
   createEl(tag, options = {}) {
     const el = document.createElement(tag);
@@ -27,6 +28,9 @@ class MarkdownRenderChild {
   constructor(el) {
     this.containerEl = el;
   }
+
+  // clean-up for when Obsidian takes the chart away; a page keeps its chart until it closes
+  register() {}
 }
 
 class Modal {
@@ -70,6 +74,7 @@ class Plugin {
 
 // an embedded browser may refuse storage: the choice is then kept only while the page is open
 const app = {
+  workspace: { openLinkText() {} }, // a page has no documents to open
   loadLocalStorage(key) {
     try {
       return localStorage.getItem(key);

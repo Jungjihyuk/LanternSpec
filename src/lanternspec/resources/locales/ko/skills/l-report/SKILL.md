@@ -36,7 +36,7 @@ argument-hint: "[kanban,timeline,domain,trace,debt,sync]"
    ```
    (같은 날 다시 만들면 그날의 지난 보고를 덮어쓴다.)
 4. 사용자에게 3줄과 파일 위치를 보여 준다. 표 전체를 대화에 붙이지 않는다.
-   사용자가 칸반을 화면으로 보고 싶어 하면 `.lantern/kanban.html`을 **이 대화가 열려 있는 앱**의 브라우저 창에, 없으면 기본 브라우저에 연다 (Obsidian이 없어도 보인다).
+   사용자가 칸반이나 타임라인을 화면으로 보고 싶어 하면 `.lantern/kanban.html` · `.lantern/timeline.html` 중 그것을 **이 대화가 열려 있는 앱**의 브라우저 창에, 없으면 기본 브라우저에 연다 (Obsidian이 없어도 보인다).
    다른 앱의 여는 명령은 안내가 보여도 이 대화가 그 앱 안에서 돌 때만 쓴다 (예: `hide browser open`은 환경 변수 `HIDE_PANE_ID`가 있을 때만).
 5. `eval` 보기를 만들었다면 한 줄 더: 실행 기록에서 보이는 것 (예: "설계 승인 required일 때 오류 없이 끝낸 비율이 높다") + `lantern build-mode suggest`가 추천하는 구현 방식이 지금 설정과 다르면 알려 준다.
 

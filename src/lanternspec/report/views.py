@@ -7,7 +7,7 @@ to the previous report. The AI writes only the three summary lines.
 Not here:
     - the docs-vs-code drift itself → report/scan.py
     - AI work evaluation numbers → report/evaluate.py
-    - the kanban as an HTML page → report/page.py
+    - the kanban and the timeline as HTML pages → report/page.py
 """
 
 from __future__ import annotations
@@ -369,8 +369,22 @@ def _timeline_rows(project: Project) -> list[dict]:
     return sorted(rows, key=lambda r: r["id"])
 
 
-def _timeline_plugin_block(project: Project, rows: list[dict]) -> str:
-    """Write the rows as the code block the Lantern Timeline plugin draws."""
+def timeline_data(project: Project) -> dict[str, Any] | None:
+    """Collect every work (archived ones too) with its dated tasks, and the words around them, as the timeline draws them.
+
+    Args:
+        project: The project.
+
+    Returns:
+        labels, fields (how to read a task's line) and works; None when there are no works.
+
+    Example:
+        >>> timeline_data(project)["works"][0]["id"]  # doctest: +SKIP
+        'W-001'
+    """
+    rows = _timeline_rows(project)
+    if not rows:
+        return None
     labels = {
         "done": msg("Done"),
         "doing": msg("Doing"),
@@ -409,8 +423,7 @@ def _timeline_plugin_block(project: Project, rows: list[dict]) -> str:
     }
     names = project.names
     fields = {role: names.attr(role) for role in ("start", "start_plan", "due_plan")} | {"unknown": names.marker("unknown")}
-    text = json.dumps({"labels": labels, "fields": fields, "works": rows}, ensure_ascii=False, separators=(",", ":"))
-    return _plugin_block(obsidian.TIMELINE_PLUGIN, text)
+    return {"labels": labels, "fields": fields, "works": rows}
 
 
 def _timeline_mermaid(rows: list[dict]) -> str:
@@ -455,7 +468,7 @@ def _timeline_mermaid(rows: list[dict]) -> str:
     return "\n".join(lines)
 
 
-def timeline(project: Project) -> str:
+def timeline(project: Project, data: dict[str, Any] | None) -> str:
     """Draw every work (archived ones too) on a timeline: for the Lantern Timeline plugin when it is installed, else as Mermaid.
 
     Tasks use their actual times when they have them, else planned dates; a task with neither has no place on the axis
@@ -463,27 +476,27 @@ def timeline(project: Project) -> str:
 
     Args:
         project: The project.
+        data: The timeline's data (timeline_data).
 
     Returns:
         The chart's code block with a note on how it was drawn; an empty string when there are no works.
 
     Example:
-        >>> timeline(project).splitlines()[1]  # doctest: +SKIP
+        >>> timeline(project, timeline_data(project)).splitlines()[1]  # doctest: +SKIP
         'gantt'
     """
-    rows = _timeline_rows(project)
-    if not rows:
+    if not data:
         return ""
     if obsidian.plugin_on(project, obsidian.TIMELINE_PLUGIN):
-        chart = _timeline_plugin_block(project, rows)
+        chart = _plugin_block(obsidian.TIMELINE_PLUGIN, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
         freshness = msg(
             "Tasks without a date wait in the column on the right; drag one onto a day to plan it. "
             "Checkboxes and planned dates show at once; the rest when `lantern report` runs again."
         )
     else:
-        chart = _timeline_mermaid(rows)
+        chart = _timeline_mermaid(data["works"])
         freshness = msg("Drawn when `lantern report` ran — after changing tasks, run it again. Tasks without a date aren't drawn.")
-    note = "" if any(row["tasks"] for row in rows) else msg("\n_No tasks yet, so only the start of each work is shown._")
+    note = "" if any(row["tasks"] for row in data["works"]) else msg("\n_No tasks yet, so only the start of each work is shown._")
     return (
         chart
         + msg("\n\n> {freshness} Tasks are drawn by their actual times, else by the dates a person planned.", freshness=freshness)
@@ -713,7 +726,7 @@ def _existing_summary(path: Path) -> str | None:
 
 
 def run(project: Project, views: list[str] | None = None, summary: list[str] | None = None, *, scan_sync: bool = True) -> tuple[Path, Path]:
-    """Write the report: `현황.md` (latest), today's copy under `지난 보고/`, and the kanban as a page when it is among the views.
+    """Write the report: `현황.md` (latest), today's copy under `지난 보고/`, and a page of the kanban and the timeline when asked for.
 
     The three summary lines are kept from the previous `현황.md` unless new ones are given.
     A view with nothing to show (no tasks in progress, the learning track off, no works) is left out, heading and all.
@@ -747,9 +760,12 @@ def run(project: Project, views: list[str] | None = None, summary: list[str] | N
             data = kanban_data(project)
             body = kanban(project, data)
             if data:
-                page.write_kanban(project, data)
+                page.write_page(project, v, msg(VIEW_TITLE[v]), data)
         elif v == "timeline":
-            body = timeline(project)
+            data = timeline_data(project)
+            body = timeline(project, data)
+            if data:
+                page.write_page(project, v, msg(VIEW_TITLE[v]), data)
         elif v == "domain":
             body = domain(project)
         elif v == "trace":

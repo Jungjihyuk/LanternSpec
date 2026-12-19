@@ -1,11 +1,11 @@
-"""The kanban as one HTML file, for looking at it outside Obsidian (any browser, or the browser pane of an AI app).
+"""The kanban and the timeline as HTML files, for looking at them outside Obsidian (any browser, or the browser pane of an AI app).
 
 Responsibilities:
-    - put the Lantern Kanban plugin's own code and styles, a stand-in for Obsidian and the board's data into one file
+    - put a Lantern plugin's own code and styles, a stand-in for Obsidian and the chart's data into one file
 
 Not here:
-    - what the board shows → report/views.py (kanban_data)
-    - how it is drawn → resources/obsidian/lantern-kanban/ (the same code Obsidian runs)
+    - what a chart shows → report/views.py (kanban_data · timeline_data)
+    - how it is drawn → resources/obsidian/lantern-*/ (the same code Obsidian runs)
 """
 
 from __future__ import annotations
@@ -19,31 +19,34 @@ from .. import resources
 from ..core.messages import msg
 from ..core.project import Project, now_minute, write
 from ..core.state import ensure_state_dir
+from . import obsidian
 
-KANBAN_PAGE = "kanban.html"  # in .lantern/, out of git: it is redrawn on every stage and task change
+PLUGIN_OF = {"kanban": obsidian.KANBAN_PLUGIN, "timeline": obsidian.TIMELINE_PLUGIN}  # the views that have a page
 
 
-def kanban_path(project: Project) -> Path:
-    """Return where the kanban page is written.
+def path_of(project: Project, view: str) -> Path:
+    """Return where a view's page is written: in `.lantern/`, out of git, as it is redrawn on every stage and task change.
 
     Args:
         project: The project.
+        view: A view of PLUGIN_OF.
 
     Returns:
         The page's path (it may not exist).
 
     Example:
-        >>> kanban_path(project).name  # doctest: +SKIP
+        >>> path_of(project, "kanban").name  # doctest: +SKIP
         'kanban.html'
     """
-    return project.state / KANBAN_PAGE
+    return project.state / f"{view}.html"
 
 
-def kanban_html(data: dict[str, Any], title: str, note: str, language: str) -> str:
-    r"""Build the page: one file that opens offline and loads nothing from outside.
+def render(plugin: str, data: dict[str, Any], title: str, note: str, language: str) -> str:
+    r"""Build a page: one file that opens offline and loads nothing from outside.
 
     Args:
-        data: The board's data (views.kanban_data).
+        plugin: The bundled plugin that draws it, e.g. "lantern-kanban".
+        data: What the plugin draws.
         title: The page's heading.
         note: One line beside the heading.
         language: The page's language code, e.g. "ko".
@@ -52,13 +55,13 @@ def kanban_html(data: dict[str, Any], title: str, note: str, language: str) -> s
         The whole HTML document.
 
     Example:
-        >>> page = kanban_html({"works": [{"name": "</script>"}]}, "Kanban · a<b", "as of now", "en")
+        >>> page = render("lantern-kanban", {"works": [{"name": "</script>"}]}, "Kanban · a<b", "as of now", "en")
         >>> "<h1>Kanban · a&lt;b</h1>" in page, '"name":"\\u003c/script>"' in page
         (True, True)
     """
     text = json.dumps(data, ensure_ascii=False, separators=(",", ":")).replace("<", "\\u003c")  # a "</script>" in a name ends the block
-    theme, styles = resources.read_text("web/theme.css"), resources.read_text("obsidian/lantern-kanban/styles.css")
-    stand_in, plugin = resources.read_text("web/obsidian.js"), resources.read_text("obsidian/lantern-kanban/main.js")
+    theme, styles = resources.read_text("web/theme.css"), resources.read_text(f"obsidian/{plugin}/styles.css")
+    stand_in, code = resources.read_text("web/obsidian.js"), resources.read_text(f"obsidian/{plugin}/main.js")
     return f"""<!doctype html>
 <html lang="{html.escape(language)}">
 <head>
@@ -77,7 +80,7 @@ def kanban_html(data: dict[str, Any], title: str, note: str, language: str) -> s
 <script>
 {stand_in}
 runPlugin((module, require) => {{
-{plugin}
+{code}
 }});
 </script>
 </body>
@@ -85,22 +88,27 @@ runPlugin((module, require) => {{
 """
 
 
-def write_kanban(project: Project, data: dict[str, Any]) -> Path:
-    """Write the kanban page into the project's state folder.
+def write_page(project: Project, view: str, title: str, data: dict[str, Any]) -> Path:
+    """Write a view's page into the project's state folder, for looking only.
+
+    The timeline plugin edits the tasks file when its data says how to read one (`fields`); a page can't, so that is left out
+    and the plugin draws without dragging.
 
     Args:
         project: The project.
-        data: The board's data (views.kanban_data).
+        view: A view of PLUGIN_OF.
+        title: The view's name.
+        data: What the view's plugin draws.
 
     Returns:
         The page's path.
 
     Example:
-        >>> write_kanban(project, kanban_data(project)).name  # doctest: +SKIP
+        >>> write_page(project, "kanban", "Kanban", kanban_data(project)).name  # doctest: +SKIP
         'kanban.html'
     """
     ensure_state_dir(project)
-    title = f"{msg('🗂 Kanban')} · {project.root.name}"
+    shown = {key: value for key, value in data.items() if key != "fields"}
     note = msg("As of {now_minute} — reload after a stage or task changes", now_minute=now_minute())
-    write(kanban_path(project), kanban_html(data, title, note, project.language))
-    return kanban_path(project)
+    write(path_of(project, view), render(PLUGIN_OF[view], shown, f"{title} · {project.root.name}", note, project.language))
+    return path_of(project, view)

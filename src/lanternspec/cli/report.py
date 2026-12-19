@@ -20,8 +20,9 @@ def cmd_report(a: argparse.Namespace) -> int:
     views = _csv(a.views) or list(project.profile.get("report.views") or [])
     cur, past = report.run(project, views or None, a.summary)
     print(f"✔ {project.rel(cur)}\n✔ {project.rel(past)}")
-    if "kanban" in views and page.kanban_path(project).exists():
-        print(msg("✔ {path} — the kanban for any browser, without Obsidian", path=project.rel(page.kanban_path(project))))
+    for view in views:
+        if view in page.PLUGIN_OF and (path := page.path_of(project, view)).exists():
+            print(msg("✔ {path} — {title} for any browser, without Obsidian", path=project.rel(path), title=msg(report.VIEW_TITLE[view])))
     if not a.summary:
         print(msg('Next: 3-line summary → lantern report --summary "…" "…" "…"'))
     return 0

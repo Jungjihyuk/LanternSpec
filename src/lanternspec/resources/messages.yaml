@@ -717,7 +717,7 @@
 " · ⏳ design awaiting approval {items}": {ko: " · ⏳ 설계 승인 대기 {items}"}
 "🗂 Kanban": {ko: "🗂 칸반"}
 "As of {now_minute} — reload after a stage or task changes": {ko: "기준: {now_minute} — 단계나 할 일이 바뀌면 새로고침한다"}
-"✔ {path} — the kanban for any browser, without Obsidian": {ko: "✔ {path} — Obsidian 없이 브라우저에서 보는 칸반"}
+"✔ {path} — {title} for any browser, without Obsidian": {ko: "✔ {path} — {title} (Obsidian 없이 브라우저에서 보기)"}
 "📅 Timeline": {ko: "📅 타임라인"}
 "🧩 By domain · requirement": {ko: "🧩 도메인 · 요구사항별"}
 "🔗 Traceability": {ko: "🔗 추적"}
