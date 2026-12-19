@@ -9,13 +9,6 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [0.6.4] - 2026-12-19
 
-### Added
-- **Register Orca · T3 Code · Herdr by name alone** — with just `lantern integrations add orca` (or `t3code` · `herdr`), calls and waiting time are recorded. When a session starts inside one of these tools and it is not registered, the AI asks once whether to register it. Orca notices covering several messages and messages from the terminal version of Herdr cannot be recognised, so the wait before them counts as waiting on a person
-
-### Fixed
-- **AI working time showing 0 minutes or far too little** — a turn that opened before the first task started or ended after the last task was done was dropped entirely from the AI retro and from `lantern eval`'s comparison of works done with and without other tools. It now counts for the part that overlaps the work. `lantern eval` recalculates past works from the log it has, but AI retro rows already written do not change
-- **The turn that wraps up a work was missing from the AI retro** — the calls · failures · time of that still-running turn are now counted too
-
 ## [0.6.3] - 2026-12-11
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-build` skill, the hooks and the Obsidian kanban plugin)
