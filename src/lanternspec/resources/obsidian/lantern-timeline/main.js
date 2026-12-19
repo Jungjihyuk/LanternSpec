@@ -980,7 +980,7 @@ class Timeline extends MarkdownRenderChild {
     body.appendChild(this.svg);
     this.drawLegend(legend, scale, this.arrows());
     for (const piece of scale.pieces.filter((p) => p.fold)) {
-      const strip = make(body, "lt-fold");
+      const strip = make(body, "lt-idle");
       strip.style.left = `${NAME_WIDTH + piece.x}px`;
       strip.style.width = `${piece.width}px`;
       strip.title = duration(piece.to - piece.from, data.labels);

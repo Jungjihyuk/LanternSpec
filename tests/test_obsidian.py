@@ -196,6 +196,17 @@ def test_the_timeline_plugin_ships_and_writes_only_through_one_atomic_edit():
     assert not any(call in code for call in (".modify(", ".create(", ".append(", ".delete(", ".rename("))
 
 
+def test_the_timelines_open_and_shut_mark_does_not_share_a_style_with_the_idle_strips():
+    """One class for both hid the mark: the strip's place (absolute, under the header) pushed it out of its row."""
+    from lanternspec import resources
+
+    files = dict(resources.iter_files("obsidian/lantern-timeline"))
+    code, styles = (files[name].read_text(encoding="utf-8") for name in ("main.js", "styles.css"))
+    assert code.count('make(name, "lt-fold",') == 2  # a work's row and the row of earlier works
+    assert 'make(body, "lt-idle")' in code
+    assert styles.count(".lt-fold {") == 1 and styles.count(".lt-idle {") == 1
+
+
 def test_the_kanban_plugin_ships_and_never_writes():
     from lanternspec import resources
 

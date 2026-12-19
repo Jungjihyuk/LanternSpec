@@ -96,7 +96,7 @@
 .lt-nav[hidden] { display: none; }
 .lt-nav select { font-size: 11px; height: auto; padding: 2px 24px 2px 8px; }
 /* a fold: time with no task, drawn as a narrow hatched strip that says how long it was */
-.lt-fold { position: absolute; top: 48px; bottom: 0; z-index: 1; pointer-events: none;
+.lt-idle { position: absolute; top: 48px; bottom: 0; z-index: 1; pointer-events: none;
   background: repeating-linear-gradient(135deg, var(--background-secondary) 0 4px, transparent 4px 8px);
   border-left: 1px dashed var(--background-modifier-border); border-right: 1px dashed var(--background-modifier-border); }
 .lt-fold-label { flex: none; text-align: center !important; padding: 0 !important; font-size: 10px; color: var(--text-faint); overflow: hidden; }
