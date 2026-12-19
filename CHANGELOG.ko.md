@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-19
+
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-report` 스킬과 Obsidian 타임라인 플러그인을 갱신한다. 그 뒤 `lantern report`를 한 번 실행하면 HTML 파일이 생긴다)
 
 ### 추가
@@ -476,7 +478,8 @@
   Rust · Go)와 규모로 코드 컨벤션을 기준표대로 골라 `AGENTS.md`와 `개발 원칙.md`에 넣는다 (`principles`, `lint`)
 - **작업 방식 · 평가** — 하네스 · 루프 · 그래프 추천(`harness suggest`), 실행 기록으로 스킬 · 모델 · 설정 비교(`eval`)
 
-[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.0...v0.6.1

@@ -7,6 +7,8 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+## [0.6.4] - 2026-12-19
+
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-report` skill and the Obsidian timeline plugin; run `lantern report` once afterwards to create the HTML files)
 
 ### Added
@@ -467,7 +469,8 @@ First release.
 - **Design principles and code conventions** — design principles chosen from a table by project kind · external integrations · size, and code conventions by language (Python · TypeScript · Swift · Rust · Go) and size, written into `AGENTS.md` and `개발 원칙.md` (`principles`, `lint`)
 - **Ways of working and evaluation** — harness · loop · graph recommendation (`harness suggest`); comparing skills · models · settings from the run log (`eval`)
 
-[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...HEAD
+[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.4...HEAD
+[0.6.4]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.1...v0.6.2
 [0.6.1]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.0...v0.6.1
