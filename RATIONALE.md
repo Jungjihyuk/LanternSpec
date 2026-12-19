@@ -228,7 +228,11 @@ The content of each rule is in its rules document template (`src/lanternspec/res
   - Stage columns are more useful than three columns (not started · in progress · done). LanternSpec works pass stages by waiting for a person's check, so the column where cards pile up shows what is held back.
   - Cards aren't dragged to change a stage. Skills move stages through checks like design approval, and `/l-build` checks tasks off as it leaves tests and evidence; changing them on screen would skip those checks.
 - **Turned down:** adding a kanban view to the Lantern Timeline plugin. The timeline and the kanban change for different reasons, so one plugin would mean touching one to change the other. As two plugins, a view nobody wants can be turned off in Obsidian's settings.
-- **Source:** `src/lanternspec/resources/obsidian/lantern-kanban/`; the data comes from `report/views.py`
+- **Outside Obsidian:** `lantern report` also writes the same board as one file, `.lantern/kanban.html`, for any browser or an AI app's browser pane.
+  - It carries the plugin's own drawing code; `resources/web/` only stands in for the few Obsidian features the plugin uses (window, element helpers, storage). Two separate drawings would drift apart. When the plugin starts using something new, `tests/test_page.py` names what is missing.
+  - It lives in the git-ignored `.lantern/`, not among the documents: it is rewritten, code and all, on every stage or task change and would bury the real changes in a commit.
+  - Turned down: a local web server (one more program to start and stop, for a read-only view) and MCP Apps inside the chat (support differs by app and it needs a server; if it is needed, it can reuse this page).
+- **Source:** `src/lanternspec/resources/obsidian/lantern-kanban/`, for browsers `report/page.py` and `resources/web/`; the data comes from `report/views.py`
 
 ### Notion fetches the list of pages and searches titles and properties here (`learn/knowledge/notion.py`)
 - **Decided:** Notion's search API looks at titles only, so the list of the connected pages (title · address · edit date · property values) is fetched, 100 at a time to the end with no search term, and searched here. A title equal to the name scores 100, one containing it 60, a property value equal to it 50 and one containing it 30, and each alias after the first name scores one less. The summary of a result says which property matched (`Type: Grafana`). The fetched list is kept in `.lantern/knowledge-notion.json` for 10 minutes.

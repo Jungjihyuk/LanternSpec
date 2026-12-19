@@ -13,11 +13,15 @@ from .common import Add, CliError, _csv, _p, _print
 
 def cmd_report(a: argparse.Namespace) -> int:
     """`lantern report` — write the report views (with up to three summary lines)."""
+    from ..report import page
     from ..report import views as report
 
     project = _p()
-    cur, past = report.run(project, _csv(a.views) or None, a.summary)
+    views = _csv(a.views) or list(project.profile.get("report.views") or [])
+    cur, past = report.run(project, views or None, a.summary)
     print(f"✔ {project.rel(cur)}\n✔ {project.rel(past)}")
+    if "kanban" in views and page.kanban_path(project).exists():
+        print(msg("✔ {path} — the kanban for any browser, without Obsidian", path=project.rel(page.kanban_path(project))))
     if not a.summary:
         print(msg('Next: 3-line summary → lantern report --summary "…" "…" "…"'))
     return 0

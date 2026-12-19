@@ -33,6 +33,7 @@ Open the `docs/` folder as an Obsidian vault and your project's flow, schedule a
 - **Live AI visibility** — cards in Build highlight which task is running right now and which model is on it (`claude-opus-4-6`, `gpt-5.3-codex`, etc.).
 - **Human gates stand out** — red badges flag designs awaiting approval; amber badges flag open questions and manual checks so bottlenecks are impossible to miss.
 - **Compact Done column** — shows work durations as inline bars and keeps only four finished works open at first (a fuller day gets an `N more ▸` line). Earlier work folds into one-line summaries that grow from days to weeks, months, quarters and years the further back they are (`11/23 – 11/29 · 2 works · 1 h ▸`), and opens as a tree when clicked. You can also pick the unit yourself.
+- **Works without Obsidian** — the same board is also written as a single file, `.lantern/kanban.html`. Open it in any browser or in an AI app's browser pane (e.g. Hide). It is rewritten whenever a work changes, so just reload; it stays out of git.
 
 ### 2. Timeline (`Lantern Timeline`) — stage bars, actual durations & drag-to-plan
 

@@ -31,6 +31,7 @@ IGNORED = (
     "term-candidates.json",
     "components-seen.json",
     "knowledge-notion.json",
+    "kanban.html",
 )  # personal records, never committed
 
 

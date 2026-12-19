@@ -7,6 +7,7 @@ to the previous report. The AI writes only the three summary lines.
 Not here:
     - the docs-vs-code drift itself → report/scan.py
     - AI work evaluation numbers → report/evaluate.py
+    - the kanban as an HTML page → report/page.py
 """
 
 from __future__ import annotations
@@ -15,13 +16,14 @@ import datetime as _dt
 import json
 import re
 from pathlib import Path
+from typing import Any
 
 from ..core import frontmatter
 from ..core.messages import msg
 from ..core.project import Project, git_out, nfc, now_minute, read, today, wikilink, work_id_of, work_name_of, write
 from ..core.taskfile import Task, TaskGraph, parse_criteria, parse_tasks
 from ..learn import debt as debt_mod
-from . import obsidian
+from . import obsidian, page
 
 VIEWS = ["kanban", "timeline", "domain", "trace", "debt", "sync", "eval"]
 VIEW_TITLE = {  # English; msg() translates them
@@ -53,7 +55,7 @@ def _cell(s: str) -> str:
 # --------------------------------------------------------------------------- views
 
 
-def kanban(project: Project) -> str:
+def kanban(project: Project, data: dict[str, Any] | None) -> str:
     """Draw the works as a board: for the Lantern Kanban plugin when it is on, else the tasks of works in progress as a table.
 
     The board puts every work (archived ones too) in its stage's column, with its tasks a click away.
@@ -61,16 +63,17 @@ def kanban(project: Project) -> str:
 
     Args:
         project: The project.
+        data: The board's data (kanban_data).
 
     Returns:
         The board's code block, or a Markdown table; an empty string when there is nothing to show.
 
     Example:
-        >>> kanban(project).splitlines()[0]  # doctest: +SKIP
+        >>> kanban(project, kanban_data(project)).splitlines()[0]  # doctest: +SKIP
         '| 📥 할 일 (1) | ⛔ 막힘 (0) | ▶ 진행 중 (1) | ✅ 완료 (2) |'
     """
     if obsidian.plugin_on(project, obsidian.KANBAN_PLUGIN):
-        return _kanban_board(project)
+        return _plugin_block(obsidian.KANBAN_PLUGIN, json.dumps(data, ensure_ascii=False, separators=(",", ":"))) if data else ""
     return _kanban_table(project)
 
 
@@ -103,8 +106,19 @@ def _worked(tasks: list[Task], log: dict) -> dict:
     return {"worked": round(sum(known) / 60), **({"under_minute": True} if known and sum(known) < 60 else {})}
 
 
-def _kanban_board(project: Project) -> str:
-    """Write every work as the code block the Lantern Kanban plugin draws."""
+def kanban_data(project: Project) -> dict[str, Any] | None:
+    """Collect every work (archived ones too) with its stage and tasks, and the words around them, as the board draws them.
+
+    Args:
+        project: The project.
+
+    Returns:
+        labels, stages, today, recent_days and works; None when there are no works.
+
+    Example:
+        >>> kanban_data(project)["works"][0]["stage"]  # doctest: +SKIP
+        'plan'
+    """
     from .evaluate import load_runs, task_log
     from .status import open_unknowns
 
@@ -146,7 +160,7 @@ def _kanban_board(project: Project) -> str:
             }
         )
     if not works:
-        return ""
+        return None
     stages = [
         {"role": role, "name": enums.value("work_status", role), "icon": enums.icon("work_status", role)}
         for role in ("plan", "design", "tasks", "build", "done", "on_hold")
@@ -201,8 +215,7 @@ def _kanban_board(project: Project) -> str:
         "hours": msg("{{n}} h"),
         "days": msg("{{n}} d"),
     }
-    data = {"labels": labels, "stages": stages, "today": today(), "recent_days": 14, "works": works}
-    return _plugin_block(obsidian.KANBAN_PLUGIN, json.dumps(data, ensure_ascii=False, separators=(",", ":")))
+    return {"labels": labels, "stages": stages, "today": today(), "recent_days": 14, "works": works}
 
 
 def _kanban_table(project: Project) -> str:
@@ -700,7 +713,7 @@ def _existing_summary(path: Path) -> str | None:
 
 
 def run(project: Project, views: list[str] | None = None, summary: list[str] | None = None, *, scan_sync: bool = True) -> tuple[Path, Path]:
-    """Write the report: `현황.md` (latest) and today's copy under `지난 보고/`.
+    """Write the report: `현황.md` (latest), today's copy under `지난 보고/`, and the kanban as a page when it is among the views.
 
     The three summary lines are kept from the previous `현황.md` unless new ones are given.
     A view with nothing to show (no tasks in progress, the learning track off, no works) is left out, heading and all.
@@ -731,7 +744,10 @@ def run(project: Project, views: list[str] | None = None, summary: list[str] | N
     sync_total: int | None = None
     for v in views:
         if v == "kanban":
-            body = kanban(project)
+            data = kanban_data(project)
+            body = kanban(project, data)
+            if data:
+                page.write_kanban(project, data)
         elif v == "timeline":
             body = timeline(project)
         elif v == "domain":

@@ -1,0 +1,25 @@
+/* The names Obsidian's themes give their colors and fonts, with plain light and dark values, for pages outside Obsidian. */
+:root {
+  color-scheme: light dark;
+  --background-primary: light-dark(#ffffff, #1e1e1e);
+  --background-secondary: light-dark(#f3f3f3, #2a2a2a);
+  --background-modifier-border: light-dark(#e0e0e0, #3a3a3a);
+  --text-normal: light-dark(#222222, #dadada);
+  --text-muted: light-dark(#5c5c5c, #b3b3b3);
+  --text-faint: light-dark(#767676, #8f8f8f);
+  --text-error: light-dark(#c9302c, #fb464c);
+  --font-monospace: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+body { margin: 0; padding: 20px 24px; background: var(--background-primary); color: var(--text-normal);
+  font: 14px/1.5 system-ui, -apple-system, "Apple SD Gothic Neo", "Malgun Gothic", sans-serif; }
+header { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; margin: 0 6px 10px; }
+h1 { font-size: 18px; margin: 0; }
+header p { margin: 0; font-size: 12px; color: var(--text-muted); }
+
+.modal { border: 1px solid var(--background-modifier-border); border-radius: 12px; background: var(--background-primary); color: var(--text-normal); }
+.modal[open] { display: flex; flex-direction: column; max-height: 85vh; }
+.modal::backdrop { background: rgba(0, 0, 0, .45); }
+.modal-content { overflow: auto; }
+.modal-close { position: absolute; top: 10px; right: 12px; width: 28px; height: 28px; border: 0; border-radius: 6px; cursor: pointer;
+  font-size: 20px; line-height: 1; background: transparent; color: var(--text-muted); }
+.modal-close:hover { background: var(--background-secondary); color: var(--text-normal); }
