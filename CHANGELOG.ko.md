@@ -7,6 +7,8 @@
 
 ## [Unreleased]
 
+## [0.6.5] - 2026-12-20
+
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-init` · `/l-design` · `/l-build` 스킬, 설계 · 시스템 구조 양식, Obsidian 설정을 갱신하고 다이어그램 양식을 더한다). Obsidian에서 그림을 고치려면 `lantern obsidian plugins`를 한 번 더 실행해 Excalidraw를 받는다
 
 ### 추가
@@ -491,7 +493,8 @@
   Rust · Go)와 규모로 코드 컨벤션을 기준표대로 골라 `AGENTS.md`와 `개발 원칙.md`에 넣는다 (`principles`, `lint`)
 - **작업 방식 · 평가** — 하네스 · 루프 · 그래프 추천(`harness suggest`), 실행 기록으로 스킬 · 모델 · 설정 비교(`eval`)
 
-[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.4...HEAD
+[Unreleased]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.5...HEAD
+[0.6.5]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.4...v0.6.5
 [0.6.4]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.3...v0.6.4
 [0.6.3]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.2...v0.6.3
 [0.6.2]: https://github.com/Jungjihyuk/LanternSpec/compare/v0.6.1...v0.6.2
