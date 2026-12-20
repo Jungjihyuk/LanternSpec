@@ -27,7 +27,7 @@ from ..core import messages, principles, state
 from ..core.messages import msg
 from ..core.project import Project, git, read, write
 from ..report import obsidian, principles_doc, sections_doc
-from ..work.scaffold import base_template_names, base_template_text, project_template_path, template_version
+from ..work.scaffold import base_drawings, base_template_names, base_template_text, project_template_path, template_version
 from . import parts as parts_mod
 from . import resolve as resolve_tools
 from . import retired, rules, skills
@@ -515,6 +515,12 @@ def upgrade_templates(project: Project, force: bool = False) -> list[str]:
                     base_ver=base_ver,
                 )
             )
+    for rel, text in base_drawings(language).items():
+        dest, info = project.templates_dir / rel, rec.get(rel) or {}
+        if dest.exists() and info.get("sha256") != state.sha256_text(text) and (force or state.sha256_file(dest) == info.get("sha256")):
+            write(dest, text)
+            rec[rel] = {"based_on": "", "sha256": state.sha256_text(text)}
+            out.append(msg("✔ Template drawing '{name}' updated", name=dest.stem))
     state.save(project, st)
     return out
 

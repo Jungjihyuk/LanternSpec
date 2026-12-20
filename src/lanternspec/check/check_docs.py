@@ -430,6 +430,30 @@ def template_findings(project: Project) -> list[Finding]:
     return out
 
 
+def drawing_findings(project: Project, paths: Iterable[Path] | None = None) -> list[Finding]:
+    """Find drawings that were emptied or damaged, with the command that brings each back.
+
+    Args:
+        project: The project.
+        paths: Files to look at (others than drawings are skipped); every drawing when None.
+
+    Returns:
+        One error per broken drawing.
+
+    Example:
+        >>> drawing_findings(project)  # doctest: +SKIP
+        []
+    """
+    from ..work import diagram
+
+    drawings = diagram.all_drawings(project, include_archive=True)
+    if paths is not None:
+        wanted = {p.resolve() for p in paths}
+        drawings = [d for d in drawings if d.resolve() in wanted]
+    broken = [(d, diagram.problem(d)) for d in drawings]
+    return [Finding("error", project.rel(d), "drawing-broken", text, hint=diagram.restore_hint(project, d)) for d, text in broken if text]
+
+
 # --------------------------------------------------------------------------- the check
 
 
@@ -847,14 +871,15 @@ class _Ctx:
         self.ids: dict[tuple[str, str], list[str]] = defaultdict(list)
 
 
-def changed_docs(project: Project) -> list[Path]:
+def changed_docs(project: Project, suffixes: tuple[str, ...] = (".md",)) -> list[Path]:
     """List the documents with uncommitted changes (in the docs worktree for local mode).
 
     Args:
         project: The project.
+        suffixes: Which files count, e.g. (".md", ".excalidraw").
 
     Returns:
-        Changed or new `.md` files under the documents root.
+        Changed or new files of those kinds under the documents root.
 
     Example:
         >>> [p.name for p in changed_docs(project)]  # doctest: +SKIP
@@ -868,7 +893,7 @@ def changed_docs(project: Project) -> list[Path]:
         if " -> " in p:
             p = p.split(" -> ", 1)[1]
         full = cwd / p
-        if full.suffix == ".md" and full.exists():
+        if full.suffix in suffixes and full.exists():
             try:
                 full.resolve().relative_to(project.docs.resolve())
             except ValueError:
@@ -878,13 +903,13 @@ def changed_docs(project: Project) -> list[Path]:
 
 
 def run(project: Project, paths: Iterable[Path] | None = None, templates: bool = False) -> Report:
-    """Check documents, then look for IDs used twice across all documents.
+    """Check documents and drawings, then look for IDs used twice across all documents.
 
     Templates and legacy originals are not checked as documents.
 
     Args:
         project: The project.
-        paths: Documents to check; every document when None.
+        paths: Documents and drawings to check; all of them when None.
         templates: Also ask about protected sections missing from the project's templates.
 
     Returns:
@@ -896,7 +921,8 @@ def run(project: Project, paths: Iterable[Path] | None = None, templates: bool =
     """
     ctx = _Ctx(project)
     all_docs = list(project.iter_docs())
-    targets = [Path(p).resolve() for p in paths] if paths is not None else [p.resolve() for p in all_docs]
+    given = [Path(p).resolve() for p in paths] if paths is not None else None
+    targets = given if given is not None else [p.resolve() for p in all_docs]
     tmpl = project.templates_dir.resolve()
     legacy = project.folder("legacy").resolve()
     targets = [p for p in targets if p.suffix == ".md" and p.exists() and tmpl not in p.parents and legacy not in p.parents]
@@ -905,6 +931,7 @@ def run(project: Project, paths: Iterable[Path] | None = None, templates: bool =
     for p in targets:
         findings += check_file(project, p, read(p), ctx)
     findings += term_findings(project, targets)
+    findings += drawing_findings(project, given)
     # duplicate ids need every doc, not only the targets
     if paths is not None:
         for p in all_docs:

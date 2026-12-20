@@ -1,4 +1,4 @@
-"""Work-line commands: scaffold · idea · plan · design · unit-log · task · work · pack · screen · dbml."""
+"""Work-line commands: scaffold · idea · plan · design · unit-log · task · work · pack · screen · diagram · dbml."""
 
 from __future__ import annotations
 
@@ -511,6 +511,64 @@ def cmd_screen(a: argparse.Namespace) -> int:
     return 0 if ok else 1
 
 
+def cmd_diagram(a: argparse.Namespace) -> int:
+    """`lantern diagram new|show|set|add|connect|remove|render|keep` — complex logic, structures and concepts as drawings."""
+    from ..work import diagram
+
+    project = _p()
+    if a.action == "render" and not a.args:
+        _print(diagram.refresh(project) or [msg("· Every picture is up to date")])
+        return 0
+    if not a.args:
+        raise CliError(msg("Name the diagram: lantern diagram {action} <name> …", action=a.action))
+    name, rest = a.args[0], a.args[1:]
+    if a.action == "new":
+        _print(diagram.new(project, name, a.kind, work=a.work, domain=a.domain))
+        return 0
+    if a.action == "keep":
+        if not a.work:
+            raise CliError(msg("lantern diagram keep <name> --work W-012"))
+        _print(diagram.keep(project, name, a.work))
+        return 0
+    drawing = diagram.find(project, name, a.work)
+    if a.action == "render":
+        _print([*diagram.render(project, drawing), *diagram.differences(project, drawing)])
+        return 0
+    scene = diagram.load(drawing)
+    if a.action == "show":
+        _print(diagram.describe(scene))
+        return 0
+    made = ""
+    if a.action == "set" and rest and all("=" in x for x in rest):
+        for item in rest:
+            ref, text = item.split("=", 1)
+            scene.set_text(ref.strip(), text.replace("\\n", "\n"))
+    elif a.action == "add" and len(rest) == 1 and a.section:
+        made = scene.add_section(a.section, rest[0].replace("\\n", "\n"), a.role or "start")
+    elif a.action == "add" and len(rest) == 1 and a.after:
+        made = scene.add(a.after, rest[0].replace("\\n", "\n"), a.role or "ask", a.side, a.label, a.next_label)
+    elif a.action == "connect" and len(rest) == 2:
+        over = scene.connect(rest[0], rest[1], a.label)
+        if over:
+            print(msg("ℹ The arrow runs over {items} — bend it around them in Excalidraw", items=", ".join(over)))
+    elif a.action == "remove" and rest:
+        scene.remove(rest)
+    else:
+        usage = {
+            "set": msg('lantern diagram set <name> D1="text" D1:R1="word on the arrow" …'),
+            "add": msg(
+                'lantern diagram add <name> "text" --after D1 [--role ask] [--side right] [--label "yes"], or --section "2. heading"'
+            ),
+            "connect": msg('lantern diagram connect <name> D1 R3 [--label "yes"]'),
+            "remove": msg("lantern diagram remove <name> D2 R2 …"),
+        }
+        raise CliError(usage[a.action])
+    if made:
+        print(f"✚ {made}")
+    _print([*diagram.save(project, drawing, scene), *diagram.differences(project, drawing)])
+    return 0
+
+
 def _dbml_source(project: Project, path: str | None) -> tuple[Path, dbml.Schema]:
     """A .dbml file, or the ```dbml blocks of a `설계.md` merged onto the current schema."""
     import re
@@ -748,6 +806,20 @@ def register(add: Add) -> None:
     p.add_argument("action", choices=["import", "compare"])
     p.add_argument("args", nargs="*")
     p.add_argument("--threshold", type=float, default=90.0)
+    p = add("diagram", cmd_diagram, msg("Diagrams of complex logic, structures and concepts (Excalidraw)"))
+    p.add_argument("action", choices=["new", "show", "set", "add", "connect", "remove", "render", "keep"])
+    p.add_argument("args", nargs="*", help=msg("the diagram's name, then what to change (render without a name: every changed one)"))
+    p.add_argument(
+        "--kind", choices=["decision", "structure", "concept"], help=msg("new: how is it decided · what is it made of · why does it work")
+    )
+    p.add_argument("--work", help=msg("The drawing a work is making, instead of the current state's"))
+    p.add_argument("--domain", action="store_true", help=msg("new: background knowledge, not how our system works"))
+    p.add_argument("--after", help=msg("add: the box it comes after"))
+    p.add_argument("--role", help=msg("add: start · ask · do · main · good · stop · warn · limit (the colour key)"))
+    p.add_argument("--side", choices=["down", "right"], default="down")
+    p.add_argument("--label", help=msg("add · connect: the word on the arrow"))
+    p.add_argument("--next-label", help=msg("add: the word on the arrow to the box that came next"))
+    p.add_argument("--section", help=msg("add: start a new part with this heading"))
     p = add("dbml", cmd_dbml, msg("DBML → ERD · data dictionary, SQL → DBML, drift"))
     p.add_argument("action", choices=["render", "from-sql", "diff"])
     p.add_argument("sql", nargs="*", help=msg("from-sql: migration files · folders"))

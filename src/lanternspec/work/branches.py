@@ -1182,7 +1182,7 @@ def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
         Messages saying where the work went or why it waits, the debt card made and the ideas marked done.
 
     Raises:
-        WorkError: The work is not in progress.
+        WorkError: The work is not in progress, or a drawing in it is broken (git could not find its good copy after the move).
 
     Example:
         >>> archive(project, "W-012")  # doctest: +SKIP
@@ -1191,6 +1191,13 @@ def archive(project: Project, work_id: str, now: bool = False) -> list[str]:
     folder = project.find_work(work_id, include_archive=False)
     if folder is None:
         raise WorkError(msg("No work in progress {work_id}", work_id=work_id))
+    from . import diagram
+
+    for drawing in sorted((folder / project.names.folder("diagrams")).glob(f"*{diagram.SUFFIX}")):
+        broken = diagram.problem(drawing)
+        if broken:
+            hint = diagram.restore_hint(project, drawing)
+            raise WorkError(msg("Not archived — {name}: {problem}. {hint}", name=nfc(drawing.name), problem=broken, hint=hint))
     for role in WORK_DOCS:
         p = project.doc_path(folder, role)
         if p.exists():

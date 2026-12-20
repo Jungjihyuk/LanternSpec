@@ -720,6 +720,12 @@ def _is_blank_section(content: str) -> bool:
     return all(templating.PLACEHOLDER_RE.fullmatch(l.strip().lstrip("-0123456789. ").strip()) for l in stripped) if stripped else True
 
 
+def _diagram_kind(project: Project, meta: dict) -> str | None:
+    """The kind of drawing a document explains, by role, so it keeps the one table it has."""
+    kinds = project.enums.enums.get("diagram_kind")
+    return kinds.role_of(frontmatter.as_str(meta.get("diagram"))) if kinds else None
+
+
 def migrate_text(
     project: Project, old_text: str, template_name: str, maps: dict[str, str], legacy: bool = False, values: dict | None = None
 ) -> str:
@@ -754,7 +760,7 @@ def migrate_text(
     for k, v in old.meta.items():
         vals.setdefault(k, frontmatter.as_str(v))
     vals.update(values or {})
-    rendered = templating.render(tmpl_raw, vals, condition_context(project))
+    rendered = templating.render(tmpl_raw, vals, {**condition_context(project), "diagram": _diagram_kind(project, old.meta)})
     rendered = _SYS_RE.sub("", rendered)
     new = parse_sections(rendered)
     norm_map = {_norm_heading(k): _norm_heading(v) for k, v in maps.items()}

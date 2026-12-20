@@ -123,6 +123,15 @@ Everything LanternSpec writes lives in the `docs/` folder.
 
 - Where to look: `docs/3. Current State/Rules/`
 
+### Diagram
+> A document that puts logic, a structure or a concept that is hard to follow as text into **one drawing and one table**. The drawing uses short words and the table has the exact conditions; numbers such as `D1` join the two.
+
+- There are three kinds: decision flow (how is it decided) · structure (what is it made of) · concept (why does it work that way). All of them go in the same order: the question as the title → the steps in short → the body → the limits.
+- While it is being made it is in the work's `Design.md`. If the code still works that way after the work, it moves to the current state. When the logic changes, the same drawing is changed and its history gets one line.
+- How it differs from rule documents: a diagram is logic the code follows; rules are what people and the AI have agreed to follow.
+- The source is the `.excalidraw` file: change it at excalidraw.com or with Obsidian's Excalidraw plugin, or tell the AI. The `.svg` shown in documents is made from it automatically.
+- Where to look: `docs/3. Current State/Diagrams/` · `lantern diagram`
+
 ### Template
 > **The blank form** for every document. A new document copies the form and only fills in its blanks, so documents look the same whoever made them.
 

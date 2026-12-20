@@ -221,9 +221,9 @@ Then ask: "Add a commit message template? It shows the type and work ID format w
 If the branch flow is C, also ask: "Add a template for PRs opened on the GitHub site?" → if yes, `lantern install --pr-template` (a template already there stays).
 The workflow includes the setup steps for this project's languages (installing uv · pnpm …). To turn it off later, `lantern install --no-ci`.
 
-Then ask: "Download the recommended plugins for viewing documents in Obsidian (Dataview · Metadata Menu)? The menus for choosing statuses and kinds, and the task display, work right away." (recommended: yes) → if yes, `lantern obsidian plugins`.
+Then ask: "Download the recommended plugins for viewing documents in Obsidian (Dataview · Metadata Menu · Excalidraw)? The menus for choosing statuses and kinds, and the task display, work right away, and diagrams open in Obsidian for editing." (recommended: yes) → if yes, `lantern obsidian plugins`.
 - The downloaded plugin code is not committed to git (`docs/.obsidian/.gitignore`). Team members get it with the same command.
-- If the download fails (no internet …), don't stop with an error; say they can install the two plugins from Obsidian's community plugins instead.
+- If the download fails (no internet …), don't stop with an error; say they can install the three plugins from Obsidian's community plugins instead.
 
 ## 7. Work-mode suggestion · common wrap-up
 Tell the user, one line per axis, which build mode (loop scope · task delegation · parallel works) fits the project size, from `lantern build-mode suggest`; if they want it, `--apply` (changes only the loop scope), then `lantern upgrade`.

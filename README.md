@@ -58,12 +58,13 @@ Open the `docs/` folder as an Obsidian vault and your project's flow, schedule a
 Opening `docs/` as an Obsidian vault already includes preconfigured styling (`docs/.obsidian/`).
 
 ```bash
-lantern obsidian plugins     # downloads Dataview & Metadata Menu official releases + installs bundled Lantern Timeline & Lantern Kanban
+lantern obsidian plugins     # downloads Dataview, Metadata Menu & Excalidraw official releases + installs bundled Lantern Timeline & Lantern Kanban
 ```
 
 - **Stage folder colors, icons, callouts & mode indicator** — works cleanly on top of any Obsidian theme; the reading/editing toggle reflects the current mode instead of the next mode.
 - **Table-like `Tasks.md`** — keeps plain one-line Markdown tasks in the file while aligning size, prerequisite and acceptance criteria into neat right-hand columns.
 - **Choice menus from `enums.yaml`** — Metadata Menu dropdowns stay automatically synced when you rename statuses or kinds.
+- **Edit diagrams in Obsidian** — Excalidraw opens the `.excalidraw` files in place. If a drawing file ever ends up empty or damaged, `lantern check` says so and shows the command that brings back the last good copy in git, so commit drawings often.
 - **Works without plugins too** — enable community plugins (turn off restricted mode) when Obsidian first prompts; turn off any view in settings and reports fall back to standard Markdown tables and Mermaid charts. Plugin binaries and `workspace.json` stay out of git so teammates simply run the same command.
 
 </details>

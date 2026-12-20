@@ -20,6 +20,7 @@
 #     유형 · 종류    idea_kind           아이디어가 기능인가 개선 · 버그 · 실험인가
 #                   debt_kind           부채가 이해 · 역량 · 기술 중 무엇인가
 #                   component_kind      구성 요소가 MCP 서버 · 플러그인 · 스킬 · hook 중 무엇인가
+#                   diagram_kind        다이어그램이 판단 흐름인가 구조 · 개념인가
 #     주제          area                부채 카드가 어느 주제인가 (backend · frontend …)
 #     그 밖         size                할 일의 크기 (15m · 1h · 4h · 8h)
 #                   legacy_route        기존 문서를 흡수 · 보관 · 옮기기 중 어떻게 처리할까
@@ -143,6 +144,14 @@ component_kind:
     플러그인: {icon: 🧩, role: plugin}
     스킬: {icon: 🪄, role: skill}
     hook 이벤트: {icon: 🪝, role: hook}
+
+diagram_kind:
+  label: 다이어그램 종류
+  applies: {current: diagram}
+  values:
+    판단 흐름: {icon: 🔀, role: decision}
+    구조: {icon: 🏗, role: structure}
+    개념: {icon: 💡, role: concept}
 
 debt_kind:
   label: 부채 종류

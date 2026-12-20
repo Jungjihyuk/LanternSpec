@@ -226,7 +226,7 @@ def register(add: Add) -> None:
     p = add("resume", cmd_resume, msg("Carry on an earlier conversation in any AI tool — where it stopped, even if it was cut off"))
     p.add_argument("--session", help=msg("Which conversation: its number in the list or the start of its id"))
     p.add_argument("--more", type=int, default=0, help=msg("Show this many pages further back"))
-    p = add("obsidian", cmd_obsidian, msg("Download the recommended Obsidian plugins (Dataview · Metadata Menu)"))
+    p = add("obsidian", cmd_obsidian, msg("Download the recommended Obsidian plugins (Dataview · Metadata Menu · Excalidraw)"))
     p.add_argument("action", choices=["plugins"])
     p = add("scan", cmd_scan, msg("Find doc-code mismatches"))
     p.add_argument("--range", help=msg("git range (e.g. main..HEAD)"))

@@ -21,7 +21,7 @@ def cmd_check(a: argparse.Namespace) -> int:
     else:
         paths = None
         if a.changed:
-            paths = check_docs.changed_docs(project)
+            paths = check_docs.changed_docs(project, (".md", ".excalidraw"))
         elif a.paths:
             paths = []
             for raw in a.paths:
@@ -30,7 +30,7 @@ def cmd_check(a: argparse.Namespace) -> int:
                 found = next((c for c in cands if c.exists()), None)
                 if found is None:
                     raise CliError(msg("Not found: {raw}", raw=raw))
-                paths += sorted(found.rglob("*.md")) if found.is_dir() else [found]
+                paths += sorted([*found.rglob("*.md"), *found.rglob("*.excalidraw")]) if found.is_dir() else [found]
         rep = check_docs.run(project, paths, templates=True)
     if a.json:
         print(rep.to_json())

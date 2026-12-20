@@ -3,7 +3,7 @@
 commit-msg  message    is there a task ID · are several tasks mixed in one commit
 pre-commit  structure  docs/.git · .gitignore · .ignore · docs/ mixed into a code commit   (always blocks)
             schema     is a schema change recorded
-            docs       lantern check on the changed documents
+            docs       lantern check on the changed documents and drawings
 pre-push    docs-local block pushing the docs-local branch (only an allowed personal remote passes)
 
 Content checks warn or block according to `git.hooks`. Shell shims call `lantern hook git-…`;
@@ -394,6 +394,8 @@ def pre_commit(project: Project) -> int:
             if f.endswith(".md") and is_doc_path(project, f) and f.startswith(project.profile.docs_root.rstrip("/") + "/")
         ]
     doc_paths = [p for p in doc_paths if p.exists()]
+    for f in check_docs.drawing_findings(project, [top / f for f in staged if f.endswith(".excalidraw")]):
+        problems.append(f"{f.path}: {f.message}\n      → {f.hint}")
     if doc_paths:
         rep = check_docs.run(project, doc_paths)
         bad = [f for f in rep.findings if f.level == "error"]

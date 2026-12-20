@@ -1214,7 +1214,7 @@
 "Carry on an earlier conversation in any AI tool — where it stopped, even if it was cut off": {ko: "지난 대화를 어느 AI 도구에서든 이어 가기 — 끊겼어도 멈춘 곳부터"}
 "Which conversation: its number in the list or the start of its id": {ko: "어느 대화: 목록의 번호 또는 id의 앞부분"}
 "Show this many pages further back": {ko: "이만큼 앞의 페이지까지 보기"}
-"Download the recommended Obsidian plugins (Dataview · Metadata Menu)": {ko: "Obsidian 권장 플러그인(Dataview · Metadata Menu) 받기"}
+"Download the recommended Obsidian plugins (Dataview · Metadata Menu · Excalidraw)": {ko: "Obsidian 권장 플러그인(Dataview · Metadata Menu · Excalidraw) 받기"}
 "Find doc-code mismatches": {ko: "문서-코드 어긋남 찾기"}
 "Record the result of aligning": {ko: "맞추기 결과 기록"}
 "Update the MOC": {ko: "MOC 갱신"}
@@ -1915,3 +1915,53 @@
 "Name the outside system, e.g. lantern integrations add hide": {ko: "외부 시스템 이름을 적으세요. 예: lantern integrations add hide"}
 "LanternSpec doesn't know '{name}' — say how to recognise it (--command · --tool · --prompt · --env), or pick a known one: {items}": {ko: "LanternSpec은 '{name}'을(를) 모릅니다 — 알아보는 법(--command · --tool · --prompt · --env)을 적거나, 아는 시스템에서 고르세요: {items}"}
 "lantern.yaml doesn't name '{name}'": {ko: "lantern.yaml에 '{name}'이(가) 없습니다"}
+
+# work/diagram_scene.py · work/diagram.py · cli/work.py (lantern diagram)
+"Not an Excalidraw drawing": {ko: "Excalidraw 그림 파일이 아닙니다"}
+"The drawing's file is empty — what was drawn in it is gone": {ko: "그림 파일이 비어 있습니다 — 그려 둔 내용이 사라졌습니다"}
+"Close the drawing, then this brings back the last good copy: {command}": {ko: "그림을 닫은 뒤 실행하면 마지막으로 온전했던 그림이 돌아옵니다: {command}"}
+"git has no good copy of it — look in a backup of the folder; the picture beside it (.svg) may still show what it was": {ko: "git에 온전한 그림이 없습니다 — 폴더의 백업을 찾아보세요. 옆에 있는 .svg에 그림의 모습이 남아 있을 수 있습니다"}
+"⚠ Left out of the commit, since the file is broken: {items}": {ko: "⚠ 파일이 깨져 커밋에서 뺐습니다: {items}"}
+"Not archived — {name}: {problem}. {hint}": {ko: "보관하지 않았습니다 — {name}: {problem}. {hint}"}
+"No arrow {ref} in the drawing": {ko: "그림에 화살표 {ref}가 없습니다"}
+"Two boxes have the number {ref} — give one of them another number": {ko: "번호 {ref}인 상자가 둘입니다 — 하나의 번호를 바꿔 주세요"}
+"No box {ref} in the drawing (boxes: {items})": {ko: "그림에 상자 {ref}가 없습니다 (있는 상자: {items})"}
+"{ref} is not a box": {ko: "{ref}는 상자가 아닙니다"}
+"The number {number} is already in the drawing": {ko: "번호 {number}는 그림에 이미 있습니다"}
+"No room to the right of {ref}: {other} is there": {ko: "{ref}의 오른쪽에 자리가 없습니다: {other}가 있습니다"}
+"The drawing has no heading to copy (was it made with lantern diagram new?)": {ko: "그림에 본뜰 제목이 없습니다 (lantern diagram new로 만든 그림인가요?)"}
+"An arrow joins two boxes": {ko: "화살표는 서로 다른 두 상자를 잇습니다"}
+"{start} and {end} are joined already": {ko: "{start}와 {end}는 이미 이어져 있습니다"}
+"The drawing has no '{role}' box to copy the colours of (it has: {items})": {ko: "그림에 색을 본뜰 '{role}' 상자가 없습니다 (있는 종류: {items})"}
+"No diagram '{name}' in {rel} (there: {items})": {ko: "{rel}에 다이어그램 '{name}'이 없습니다 (있는 것: {items})"}
+"· Copied from {rel}": {ko: "· {rel}에서 복사함"}
+"Say which kind of diagram it is: --kind {kinds}": {ko: "다이어그램의 종류를 알려 주세요: --kind {kinds}"}
+"{rel} changed after {work_id} copied it — put both changes into one drawing first: rename the work's copy, start again from the current one (lantern diagram new), and redo the work's changes there": {ko: "{work_id}가 복사해 간 뒤에 {rel}이 바뀌었습니다 — 두 변경을 먼저 한 그림에 합쳐 주세요: 작업의 그림 이름을 바꿔 두고, 지금 것에서 다시 시작해(lantern diagram new) 작업의 변경을 거기에 다시 넣습니다"}
+"The drawing doesn't say which kind it is — make its document first: {rel}": {ko: "그림에 종류가 적혀 있지 않습니다 — 문서를 먼저 만들어 주세요: {rel}"}
+"→ Now bring {rel} in line with the design: the table, the examples, and one line of history": {ko: "→ 이제 {rel}을 설계에 맞춥니다: 표 · 예시 · 바뀐 이력 한 줄"}
+"⚠ {name}: lantern can't draw {kinds} — open it in Excalidraw and export it as {rel}": {ko: "⚠ {name}: lantern이 그리지 못하는 것이 있습니다 ({kinds}) — Excalidraw에서 열어 {rel}로 내보내 주세요"}
+"ℹ {name}: blanks left in the drawing — {items}": {ko: "ℹ {name}: 그림에 남은 빈칸 — {items}"}
+"in the drawing but not in the table": {ko: "그림에는 있고 표에는 없음"}
+"in the table but not in the drawing": {ko: "표에는 있고 그림에는 없음"}
+"→ In {file}: {line}": {ko: "→ {file}에 넣을 줄: {line}"}
+"· {rel} is there already": {ko: "· {rel}은 이미 있습니다"}
+"✔ Template drawing '{name}' updated": {ko: "✔ 양식 그림 '{name}' 새로 고침"}
+"· Every picture is up to date": {ko: "· 모든 그림이 최신입니다"}
+"Name the diagram: lantern diagram {action} <name> …": {ko: "다이어그램 이름이 필요합니다: lantern diagram {action} <이름> …"}
+"lantern diagram keep <name> --work W-012": {ko: "lantern diagram keep <이름> --work W-012"}
+"lantern diagram set <name> D1=\"text\" D1:R1=\"word on the arrow\" …": {ko: "lantern diagram set <이름> D1=\"글\" D1:R1=\"화살표의 말\" …"}
+"lantern diagram add <name> \"text\" --after D1 [--role ask] [--side right] [--label \"yes\"], or --section \"2. heading\"": {ko: "lantern diagram add <이름> \"글\" --after D1 [--role ask] [--side right] [--label \"예\"], 또는 --section \"2. 제목\""}
+"lantern diagram connect <name> D1 R3 [--label \"yes\"]": {ko: "lantern diagram connect <이름> D1 R3 [--label \"예\"]"}
+"lantern diagram remove <name> D2 R2 …": {ko: "lantern diagram remove <이름> D2 R2 …"}
+"Diagrams of complex logic, structures and concepts (Excalidraw)": {ko: "다이어그램 — 복잡한 로직 · 구조 · 개념을 그림으로 (Excalidraw)"}
+"the diagram's name, then what to change (render without a name: every changed one)": {ko: "다이어그램 이름, 그다음 바꿀 것 (render에 이름이 없으면 바뀐 것 모두)"}
+"new: how is it decided · what is it made of · why does it work": {ko: "new: 어떻게 결정되나 · 무엇으로 이루어졌나 · 왜 그렇게 되나"}
+"The drawing a work is making, instead of the current state's": {ko: "현재 상태의 그림 대신, 작업이 만들고 있는 그림"}
+"new: background knowledge, not how our system works": {ko: "new: 우리 시스템의 동작이 아니라 배경 지식"}
+"add: the box it comes after": {ko: "add: 어느 상자 다음인지"}
+"add: start · ask · do · main · good · stop · warn · limit (the colour key)": {ko: "add: start · ask · do · main · good · stop · warn · limit (그림 아래 색 안내의 종류)"}
+"add · connect: the word on the arrow": {ko: "add · connect: 화살표에 적을 말"}
+"add: the word on the arrow to the box that came next": {ko: "add: 원래 다음이던 상자로 가는 화살표에 적을 말"}
+"add: start a new part with this heading": {ko: "add: 이 제목으로 새 단계를 시작"}
+"ℹ The arrow runs over {items} — bend it around them in Excalidraw": {ko: "ℹ 화살표가 {items} 위를 지나갑니다 — Excalidraw에서 돌아가게 구부려 주세요"}
+"This project has no kinds of diagram yet — run lantern upgrade first": {ko: "이 프로젝트에는 아직 다이어그램 종류 목록이 없습니다 — lantern upgrade를 먼저 실행해 주세요"}

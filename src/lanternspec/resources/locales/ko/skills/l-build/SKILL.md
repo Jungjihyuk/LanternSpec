@@ -190,12 +190,14 @@ lantern retro note W-012-T03 --stuck "무엇에 막혔나" --solved "어떻게 �
    🏗 시스템 구조 ✎ 인증 흐름에 카카오 OAuth 추가
    🗄 데이터     ✚ users.kakao_id   (⚠ 데이터 구조 변경)
    🔌 API        —
+   🔀 다이어그램  ✎ 환불 판단 (7일 → 14일)
    → [모두 반영] / [골라서 반영] / [고칠 곳]
    ```
    - `required`: 항상 묻는다. `auto`: 먼저 반영하고 요약을 보고한다 (잘못되면 git으로 되돌림).
    - **데이터 구조 · API 변경은 값과 상관없이 묻는다.**
 2. 반영한다: 한 사실은 한 곳에 — 출처 작업을 링크한다.
    - 데이터: 설계의 DBML 변경분을 `<<folder.current>>/<<folder.data>>/schema.dbml`에 합친다 → `lantern check-dbml` → `lantern dbml render`
+   - 다이어그램: 설계의 그림마다 "이 작업이 끝난 뒤에도 코드가 이대로 움직이나?"를 본다. 그렇다 → `lantern diagram keep "<이름>" --work W-012`로 `<<folder.current>>/<<folder.diagrams>>/`에 두고, 그 문서의 표 · 예시를 설계에 맞춘 뒤 바뀐 이력에 한 줄을 더한다. 아니다 → 설계와 함께 보관되게 둔다. 이 작업으로 쓰지 않게 된 로직의 문서는 지우지 말고 `lantern meta set "<문서>" status="<<current_status.inactive>>"`.
    - 이 작업이 나온 아이디어 카드(`<<file.plan>>`의 링크)에 끝난 뒤에 채우는 표가 있으면 채운다 — 기능 `결과` · 개선 `개선 결과` · 버그 `원인과 해결` · 실험 `결과` · 기술 검토 `결론`. `<<file.record>>`와 커밋에서 확인한 것만 한두 줄씩 쓰고, 작업 문서는 링크만 한다. 카드가 없거나 그 표가 없으면 건너뛴다.
    - 반영한 문서의 확인 시점: `lantern meta set "<문서>" checked_commit=$(git rev-parse --short HEAD)` (관련 코드 경로가 늘었으면 `code`도)
 <!-- lantern:if !git.pr=work -->

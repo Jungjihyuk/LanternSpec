@@ -60,6 +60,7 @@ LanternSpec이 이름을 쓰는 여러 곳(lantern.yaml 키 · enums.yaml 목록
 | `unit_log` | 작업 단위 기록 — 사람이 `/l-plan`의 작업 단위 추천을 바꾼 이유 | 문서 · 보호 칸 · CLI(`unit-log`) |
 | `data` | 데이터 문서와 그 폴더 (현재 상태 안) | 문서 · 폴더 |
 | `screen` · `screens` | 화면 시안 — 문서 · 폴더 · 할 일 줄의 칸 · CLI | 문서 · 폴더 · 할 일 칸 · CLI |
+| `diagram` · `diagrams` | 다이어그램 — 복잡한 로직 · 구조 · 개념을 그림 하나와 표로 적은 문서. 폴더 `3. 현재 상태/다이어그램/`(작업 중에는 작업 폴더의 `다이어그램/`), 그림을 고치는 명령 `lantern diagram` | 문서 · 폴더 · CLI |
 | `meeting` · `meetings` | 회의록 | 문서 · 폴더 |
 | `session` · `sessions` | 세션 기록 — 진행 중인 작업이 없을 때, 대화가 요약되기 직전의 상황을 남기는 문서 (하루 하나) | 문서 · 폴더 |
 | `size` | 크기 — 할 일 줄의 `[크기:: 4h]`과 그 값 목록 (15m · 1h · 4h · 8h) | enums.yaml · 할 일 칸 |

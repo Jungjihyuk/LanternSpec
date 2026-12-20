@@ -190,12 +190,14 @@ Otherwise, when it says every task is done:
    🏗 Architecture  ✎ add Google OAuth to the sign-in flow
    🗄 Data          ✚ users.google_id   (⚠ data structure change)
    🔌 API           —
+   🔀 Diagrams      ✎ Refund decision (7 days → 14 days)
    → [Apply all] / [Pick what to apply] / [Change something]
    ```
    - `required`: always ask. `auto`: apply first, then report the summary (undo with git if wrong).
    - **Data structure and API changes are always asked about, whatever the setting.**
 2. Apply it: each fact in one place — link the work it came from.
    - Data: merge the design's DBML changes into `<<folder.current>>/<<folder.data>>/schema.dbml` → `lantern check-dbml` → `lantern dbml render`
+   - Diagrams: for each drawing in the design ask "does the code still work this way after this work?" Yes → `lantern diagram keep "<name>" --work W-012` puts it in `<<folder.current>>/<<folder.diagrams>>/`; bring that document's table and examples in line with the design and add one line to its history. No → leave it to be archived with the design. A document of logic this work retired is not deleted: `lantern meta set "<document>" status="<<current_status.inactive>>"`.
    - If the idea card this work came from (linked in `<<file.plan>>`) has a table filled in afterwards, fill it — Feature `Result` · Improvement `Improvement result` · Bug `Cause and fix` · Experiment `Result` · Tech Review `Conclusion`. Write only what `<<file.record>>` and the commits confirm, a line or two per cell, and only link the work documents. Skip it when there is no card or no such table.
    - When each applied document was checked: `lantern meta set "<document>" checked_commit=$(git rev-parse --short HEAD)` (and `code` if more code paths are involved)
 <!-- lantern:if !git.pr=work -->

@@ -222,9 +222,9 @@ lantern scaffold init --plan        # 만들 폴더 · 문서 목록 (아직 아
 브랜치 방식이 C이면 이어서 묻는다: "GitHub 화면에서 PR을 만들 때 쓸 양식도 넣어 둘까요?" → 예면 `lantern install --pr-template` (이미 양식이 있으면 그대로 둔다).
 워크플로에 이 프로젝트 언어의 도구 준비 단계(uv · pnpm 설치 등)가 함께 들어간다. 나중에 끄려면 `lantern install --no-ci`.
 
-이어서 묻는다: "문서를 Obsidian으로 볼 때 쓰는 권장 플러그인(Dataview · Metadata Menu)을 같이 받아 둘까요? 상태 · 종류를 고르는 메뉴와 할 일 표시가 바로 동작해요." (추천: 예) → 예면 `lantern obsidian plugins`.
+이어서 묻는다: "문서를 Obsidian으로 볼 때 쓰는 권장 플러그인(Dataview · Metadata Menu · Excalidraw)을 같이 받아 둘까요? 상태 · 종류를 고르는 메뉴와 할 일 표시가 바로 동작하고, 다이어그램을 Obsidian에서 열어 고칠 수 있어요." (추천: 예) → 예면 `lantern obsidian plugins`.
 - 받은 플러그인 코드는 git에 올라가지 않는다 (`docs/.obsidian/.gitignore`). 팀원은 같은 명령으로 받는다.
-- 받지 못하면(인터넷 없음 등) 실패로 멈추지 말고, Obsidian의 커뮤니티 플러그인에서 두 플러그인을 직접 설치하면 된다고 알린다.
+- 받지 못하면(인터넷 없음 등) 실패로 멈추지 말고, Obsidian의 커뮤니티 플러그인에서 세 플러그인을 직접 설치하면 된다고 알린다.
 
 ## 7. 작업 방식 추천 · 공통 마무리
 `lantern build-mode suggest`로 프로젝트 크기에 맞는 구현 방식(반복 범위 · 할 일 나눠 맡기기 · 작업 동시 진행)을 축마다 한 줄로 알려 주고, 사용자가 원하면 `--apply`(반복 범위만 바뀜) 뒤 `lantern upgrade`.

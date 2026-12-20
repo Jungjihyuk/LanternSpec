@@ -58,12 +58,13 @@ AI에게 일을 맡겨도 무엇을 · 왜 · 어떻게 만들었는지 사람�
 `docs/` 폴더를 Obsidian에서 보관함으로 열면 기본 스타일(`docs/.obsidian/`)이 이미 들어 있다.
 
 ```bash
-lantern obsidian plugins     # Dataview · Metadata Menu 공식 배포 다운로드 + 내장 Lantern Timeline · Lantern Kanban 설치
+lantern obsidian plugins     # Dataview · Metadata Menu · Excalidraw 공식 배포 다운로드 + 내장 Lantern Timeline · Lantern Kanban 설치
 ```
 
 - **폴더 색 · 아이콘 · callout · 모드 버튼** — 단계별 폴더 색과 아이콘이 적용되고, 읽기/편집 모드 버튼이 현재 모드를 그대로 보여 준다. 어떤 테마 위에서도 동작한다.
 - **표처럼 보이는 `할 일.md`** — 원본 파일은 할 일 한 줄 그대로 유지하면서, Obsidian에서는 이름이 왼쪽에, 크기 · 먼저 · 기준이 오른쪽 열에 맞춰 보인다.
 - **상태 · 종류 선택 메뉴** — Metadata Menu 선택지가 `enums.yaml`에서 자동 생성된다.
+- **다이어그램을 Obsidian에서 고치기** — Excalidraw로 `.excalidraw` 파일을 바로 열어 고친다. 그림 파일이 비거나 깨지면 `lantern check`가 알리고, git에 있는 마지막 온전한 그림을 되살리는 명령을 보여 준다. 그래서 그림은 자주 커밋해 두는 것이 좋다.
 - **플러그인 없이도 동작** — 처음 열 때 커뮤니티 플러그인(제한 모드 해제)을 켜면 위 화면이 활성화되고, 원하지 않는 보기를 끄면 일반 Markdown 표와 Mermaid 차트로 그려진다. 플러그인 코드와 창 배치(`workspace.json`)는 git에 올라가지 않고 설정만 공유되므로 팀원은 같은 명령 한 번이면 된다.
 
 </details>

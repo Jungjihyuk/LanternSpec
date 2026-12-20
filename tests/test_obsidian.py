@@ -36,9 +36,19 @@ def test_vault_settings_follow_enums_and_keep_user_settings(repo):
     mm = json.loads((obs / "plugins/metadata-menu/data.json").read_text(encoding="utf-8"))
     assert mm["fileClassAlias"] == "type" and mm["classFilesPath"] == "0. 템플릿/_meta/fileClass/"
     assert [f["name"] for f in mm["presetFields"]] == ["mood"] and mm["isAutosuggestEnabled"] is False
-    assert json.loads((obs / "community-plugins.json").read_text(encoding="utf-8")) == ["calendar", "dataview", "metadata-menu"]
+    assert json.loads((obs / "community-plugins.json").read_text(encoding="utf-8")) == [
+        "calendar",
+        "dataview",
+        "metadata-menu",
+        "obsidian-excalidraw-plugin",
+    ]
     app = json.loads((obs / "app.json").read_text(encoding="utf-8"))
-    assert app == {"alwaysUpdateLinks": False, "showInlineTitle": True, "spellcheck": False}  # values the user set stay
+    assert app == {
+        "alwaysUpdateLinks": False,
+        "showInlineTitle": True,
+        "showUnsupportedFiles": True,
+        "spellcheck": False,
+    }  # values the user set stay
     # folder colours by stage: our CSS snippet is turned on; the user's theme and snippets stay
     look = json.loads((obs / "appearance.json").read_text(encoding="utf-8"))
     assert look == {"cssTheme": "Blue Topaz", "enabledCssSnippets": ["tags", "lanternspec"]}
@@ -69,7 +79,7 @@ def test_obsidian_plugins_download_latest_release_files(repo, monkeypatch):
 
     monkeypatch.setattr("lanternspec.report.obsidian._download", fake_fetch)
     _, out = repo("obsidian", "plugins")
-    assert "✔ dataview 9.9.9" in out and "✔ metadata-menu 9.9.9" in out
+    assert "✔ dataview 9.9.9" in out and "✔ metadata-menu 9.9.9" in out and "✔ obsidian-excalidraw-plugin 9.9.9" in out
     assert "https://github.com/blacksmithgu/obsidian-dataview/releases/latest/download/main.js" in asked
     plugins = repo.root / "docs/.obsidian/plugins"
     assert (plugins / "metadata-menu/main.js").exists() and (plugins / "metadata-menu/data.json").exists()  # settings stay
@@ -255,7 +265,11 @@ def test_the_kanban_board_shows_every_work_and_a_plugin_turned_off_stays_off(rep
     plugins = repo.root / "docs/.obsidian/community-plugins.json"  # a person turns both bundled plugins off in Obsidian
     plugins.write_text(json.dumps(["dataview"]), encoding="utf-8")
     repo("upgrade")
-    assert json.loads(plugins.read_text(encoding="utf-8")) == ["dataview", "metadata-menu"]  # and an upgrade leaves them off
+    assert json.loads(plugins.read_text(encoding="utf-8")) == [
+        "dataview",
+        "metadata-menu",
+        "obsidian-excalidraw-plugin",
+    ]  # and an upgrade leaves them off
     repo("report", "--views", "kanban,timeline")
     text = report.read_text(encoding="utf-8")
     assert "```lantern-kanban" not in text and "```lantern-timeline" not in text and "```mermaid" in text

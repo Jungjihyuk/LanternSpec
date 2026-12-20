@@ -1,6 +1,6 @@
 ---
 name: l-design
-description: Design how to build it — write only what changes in a work (W-NNN) into <<file.design>> as structure (Mermaid) · screens (wireframe · mockup files) · data (DBML changes + a migration plan), hand hard-to-reverse choices to a decision record (ADR), and get the person's approval (the design gate). Use after /l-plan when a work needs a design.
+description: Design how to build it — write only what changes in a work (W-NNN) into <<file.design>> as structure (Mermaid) · diagrams (complex logic) · screens (wireframe · mockup files) · data (DBML changes + a migration plan), hand hard-to-reverse choices to a decision record (ADR), and get the person's approval (the design gate). Use after /l-plan when a work needs a design.
 invocation: model
 argument-hint: "W-NNN"
 ---
@@ -13,7 +13,7 @@ Input: `$ARGUMENTS` — `W-012`.
 
 ## 0. Before starting
 - Read `<<file.plan>>`. **If any `<<marker.unknown>>` remains, ask first** (at most <<plan.max_questions>>, highest impact first).
-- Read only the related parts of the current state: `<<folder.current>>/<<file.architecture>>` · `<<folder.screens>>/` · `<<folder.data>>/schema.dbml`.
+- Read only the related parts of the current state: `<<folder.current>>/<<file.architecture>>` · `<<folder.screens>>/` · `<<folder.data>>/schema.dbml` · `<<folder.diagrams>>/` (if there is a drawing of logic this work changes).
 - Read the decisions already made: the decision records in `<<folder.decisions>>/` with status `<<adr_status.accepted>>` that relate to this work (authentication · data · API · technology choices and so on). Follow them instead of asking again. If one must change, ask the person; if they agree, replace it with a new decision record (`/l-adr`).
 - When a design choice depends on domain rules, read only the sections tied to the work (`lantern ref domain --work W-012`) with `lantern ref read` — don't skim the whole index again.
 
@@ -21,10 +21,33 @@ Input: `$ARGUMENTS` — `W-012`.
 ```bash
 lantern scaffold doc W-012 "<<doc.design>>"
 ```
-Of the three sections, keep **only the ones this work needs** (e.g. screens only, data only). List them in frontmatter `parts` (e.g. `[structure, data]`). Delete unused sections whole. Never delete "<<marker.glance>>" or "Hard-to-reverse choices".
+Of the four sections (structure · diagrams · screens · data), keep **only the ones this work needs** (e.g. screens only, data only). List them in frontmatter `parts` (e.g. `[structure, data]`). Delete unused sections whole. Never delete "<<marker.glance>>" or "Hard-to-reverse choices".
 
 ## 2. 🏗 Structure
 Draw the parts and flows that change in Mermaid. The text explains the diagram. Write code locations in backticks like `` `src/…` `` (they are used to warn about clashes between parallel works).
+
+### 🔀 Diagrams — logic with three or more ways to go
+Draw only what people can't easily follow as text: a decision with three or more ways to go, parts that pass many things to each other, a concept that needs explaining. Anything simpler: delete this section.
+1. Pick the kind — how is it decided `decision` · what is it made of `structure` · why does it work that way `concept`.
+2. Start it. If the current state has a drawing of that name it is copied here, so start changed logic under **the same name** (never make a `v2`).
+   ```bash
+   lantern diagram new "<name>" --kind decision --work W-012
+   lantern diagram show "<name>" --work W-012                 # the numbers and words of the boxes
+   ```
+3. Fill it in. **Never write coordinates yourself**; change it only with the command — it finds the room, and a layout a person made stays as it is.
+   ```bash
+   lantern diagram set "<name>" title="Do we refund it?" D1="Bought within 7 days?" D1:R1="no" --work W-012
+   lantern diagram add "<name>" "Signs of use?" --after D1 --label "yes" --next-label "no" --work W-012
+   lantern diagram add "<name>" "A person checks" --after D2 --side right --role warn --label "yes" --work W-012
+   lantern diagram add "<name>" "The bank answers" --section "2. When the bank answers" --work W-012
+   lantern diagram connect "<name>" D2 R3 --work W-012
+   lantern diagram remove "<name>" D3 R4 --work W-012
+   ```
+   - The drawing uses short words only. Exact conditions, values and code locations go in the table of `<<file.design>>`, under the same numbers.
+   - More than 5 questions in one step: split it with `--section`. Remove boxes you don't use instead of leaving `{{…}}` in them.
+   - On a `⚠` that the drawing and the table have different numbers, decide which is right and fix the other. If a person changed the drawing, ask them.
+4. Put the `![name](…)` line the command printed into `<<file.design>>`, and follow at least one example with real values through the drawing to check it.
+5. Show the person the picture (`.svg`). To change it themselves they open the `.excalidraw` file at excalidraw.com; afterwards run `lantern diagram render "<name>" --work W-012`.
 
 ## 3. 🎨 Screens
 Before making screens, read `docs/<<folder.rules>>/<<file.design_system>>` and follow its colors · type · spacing · shared parts. If the repository has a `DESIGN.md`, that file is the reference.

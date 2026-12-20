@@ -6,8 +6,8 @@ created: ${today}
 updated: ${today}
 links: ${links}
 template: Design
-template_version: 1.0.3
-based_on: 1.0.3
+template_version: 1.0.4
+based_on: 1.0.4
 parts: []
 approved: ""
 adr: []
@@ -19,7 +19,7 @@ adr: []
 
 > [!guide]- ✍️ How to write — only what changes
 > Write **only what changes** in this work.
-> - Of 🏗 Structure · 🎨 Screens · 🗄 Data, delete the sections you don't need
+> - Of 🏗 Structure · 🔀 Diagrams · 🎨 Screens · 🗄 Data, delete the sections you don't need
 > - List the ones you keep in the `parts` property at the top (e.g. `[structure, data]`)
 > - When a person approves it, `lantern design approve` writes the date and name into `approved`
 
@@ -33,6 +33,20 @@ flowchart LR
 ```
 
 {{Structure notes}}
+
+## 🔀 Diagrams
+> [!guide]- ✍️ How to write — only logic with three or more ways to go
+> Draw only the logic, structure or concept that is hard to follow as text. Short flows go in 🏗 Structure above.
+> - Start with `lantern diagram new "<name>" --kind decision --work ${work_id}` (decision · structure · concept)
+> - The drawing uses short words; the exact conditions go in the table. Numbers such as `D1` join the two
+> - If the code still works this way after the work, it stays in `3. Current State/Diagrams/`; if not, it is archived with this document
+
+### {{Diagram name}}
+{{Drawing}}
+
+| No. | Exact condition | Yes | No | Code |
+|---|---|---|---|---|
+| D1 | {{Condition}} | {{R1}} | {{D2}} | `{{Path}}` |
 
 ## 🎨 Screens
 > [!guide]- ✍️ How to write — the picture is the reference
@@ -75,3 +89,4 @@ flowchart LR
 | 1.0.1 | 2026-11-02 | Clearer writing guides (long ones split into lines, symbols and internal names in words) |
 | 1.0.2 | 2026-11-06 | Canvas · Figma links noted for reference, files as the source |
 | 1.0.3 | 2026-11-11 | Notes folded, under titles that say what they are |
+| 1.0.4 | 2026-12-20 | Added the 🔀 Diagrams section for complex logic, as a drawing and a table |

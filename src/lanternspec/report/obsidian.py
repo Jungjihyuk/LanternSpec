@@ -4,7 +4,7 @@ Responsibilities:
     - a Metadata Menu fileClass file per document type — status · kind · topic choices come from enums.yaml
     - merge LanternSpec's share of docs/.obsidian settings (other user settings stay)
     - CSS snippet: folder colors per document stage · folder and file icons · the mode button · callout · quote styles (any theme)
-    - download the recommended plugins' official releases (Dataview · Metadata Menu) (install_plugins)
+    - download the recommended plugins' official releases (Dataview · Metadata Menu · Excalidraw) (install_plugins)
     - copy the plugins bundled with the package (Lantern Timeline · Lantern Kanban), for projects that use Obsidian plugins;
       a bundled plugin is turned on when it first arrives, and a person who turns it off later keeps it off
 
@@ -31,9 +31,10 @@ from ..core.messages import msg
 from ..core.names import Names
 from ..core.project import Project, read, write
 
-PLUGINS = {  # recommended plugin id → GitHub repo. [key:: value] display (tasks) · field choices (status · kind · topic)
+PLUGINS = {  # recommended plugin id → GitHub repo. [key:: value] display (tasks) · field choices (status · kind · topic) · diagrams
     "dataview": "blacksmithgu/obsidian-dataview",
     "metadata-menu": "mdelobelle/metadatamenu",
+    "obsidian-excalidraw-plugin": "zsviczian/obsidian-excalidraw-plugin",
 }
 # Bundled in resources/obsidian/<id>/, so they need no download and follow this package's version.
 # Each draws the code block of its own name, which report/views.py writes.
@@ -62,7 +63,11 @@ PROPERTY_TYPES = {  # Obsidian Properties field types (types.json)
     "generated": "checkbox",
     "ui": "checkbox",
 }
-APP_DEFAULTS = {"alwaysUpdateLinks": True, "showInlineTitle": True}  # renaming a file updates its [[links]]
+APP_DEFAULTS = {
+    "alwaysUpdateLinks": True,  # renaming a file updates its [[links]]
+    "showInlineTitle": True,
+    "showUnsupportedFiles": True,  # .excalidraw · .dbml files are in the file list too, not only what Obsidian opens itself
+}
 SNIPPET = "lanternspec"  # .obsidian/snippets/lanternspec.css — folder colors · file icons · callout · quote styles · line width
 # The widest a note gets with "readable line length" on (Obsidian's own is 700px): wide enough for the kanban's five columns.
 LINE_WIDTH = "960px"
@@ -607,7 +612,7 @@ def plugin_on(project: Project, plugin: str) -> bool:
 
 
 def install_plugins(project: Project, fetch: Callable[[str], bytes | None] | None = None) -> list[tuple[str, str]]:
-    """Download the latest official releases of the recommended Obsidian plugins (Dataview · Metadata Menu) into docs/.obsidian/plugins/.
+    """Download the latest official releases of the recommended Obsidian plugins (PLUGINS) into docs/.obsidian/plugins/.
 
     Plugin settings (data.json) are not touched. Downloaded files stay out of git via .obsidian/.gitignore.
 
@@ -623,7 +628,7 @@ def install_plugins(project: Project, fetch: Callable[[str], bytes | None] | Non
 
     Example:
         >>> install_plugins(project)  # doctest: +SKIP
-        [('dataview', '0.5.68'), ('metadata-menu', '0.8.12')]
+        [('dataview', '0.5.68'), ('metadata-menu', '0.8.12'), ('obsidian-excalidraw-plugin', '2.30.1')]
     """
     if not project.docs.exists():
         raise RuntimeError(msg("No docs/ — run lantern scaffold init first"))

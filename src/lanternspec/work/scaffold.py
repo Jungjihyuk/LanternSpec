@@ -75,6 +75,23 @@ def base_template_text(name: str, language: str = "ko") -> str:
     raise FileNotFoundError(msg("No base template '{name}'", name=name))
 
 
+def base_drawings(language: str = "ko") -> dict[str, str]:
+    """Read the drawings bundled with the package that new diagrams start from.
+
+    Args:
+        language: Language of the templates.
+
+    Returns:
+        Path inside the templates folder → the drawing's text.
+
+    Example:
+        >>> sorted(base_drawings())
+        ['그림/개념.excalidraw', '그림/구조.excalidraw', '그림/판단 흐름.excalidraw']
+    """
+    found = {nfc(rel): p for rel, p in resources.iter_files(_base_dir(language)) if p.suffix == ".excalidraw"}
+    return {rel: p.read_text(encoding="utf-8") for rel, p in sorted(found.items())}
+
+
 def template_version(text: str) -> str:
     r"""Read the `template_version` of a template.
 
@@ -162,6 +179,12 @@ def install_templates(project: Project, names: list[str] | None = None) -> list[
         write(dest, text)
         st["templates"][name] = {"based_on": template_version(text), "sha256": state.sha256_text(text)}
         created.append(project.rel(dest))
+    for rel, text in base_drawings(language).items() if names is None else ():
+        dest = project.templates_dir / rel
+        if not dest.exists():
+            write(dest, text)
+            st["templates"][rel] = {"based_on": "", "sha256": state.sha256_text(text)}
+            created.append(project.rel(dest))
     enums_dest = project.enums_file
     if not enums_dest.exists():
         text = resources.read_text(f"{_base_dir(language)}/_meta/enums.yaml")

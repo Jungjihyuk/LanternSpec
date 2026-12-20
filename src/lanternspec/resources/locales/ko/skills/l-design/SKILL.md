@@ -1,6 +1,6 @@
 ---
 name: l-design
-description: 어떻게 만들지 설계 — 작업(W-NNN)에서 바뀌는 부분만 구조(Mermaid) · 화면(와이어프레임 · 시안 파일) · 데이터(DBML 변경분 + 마이그레이션 계획)로 <<file.design>>에 쓰고, 되돌리기 어려운 선택은 결정 기록(ADR)으로 넘기고, 사람 승인(설계 게이트)을 받는다. Use after /l-plan when a work needs a design.
+description: 어떻게 만들지 설계 — 작업(W-NNN)에서 바뀌는 부분만 구조(Mermaid) · 다이어그램(복잡한 로직) · 화면(와이어프레임 · 시안 파일) · 데이터(DBML 변경분 + 마이그레이션 계획)로 <<file.design>>에 쓰고, 되돌리기 어려운 선택은 결정 기록(ADR)으로 넘기고, 사람 승인(설계 게이트)을 받는다. Use after /l-plan when a work needs a design.
 invocation: model
 argument-hint: "W-NNN"
 ---
@@ -13,7 +13,7 @@ argument-hint: "W-NNN"
 
 ## 0. 시작 전
 - `<<file.plan>>`를 읽는다. **`<<marker.unknown>>`가 남아 있으면 먼저 묻는다** (최대 <<plan.max_questions>>개, 영향 큰 순).
-- 현재 상태에서 관련된 부분만 읽는다: `<<folder.current>>/<<file.architecture>>` · `<<folder.screens>>/` · `<<folder.data>>/schema.dbml`.
+- 현재 상태에서 관련된 부분만 읽는다: `<<folder.current>>/<<file.architecture>>` · `<<folder.screens>>/` · `<<folder.data>>/schema.dbml` · `<<folder.diagrams>>/`(이 작업이 바꾸는 로직의 그림이 있으면).
 - 이미 정한 결정을 읽는다: `<<folder.decisions>>/`에서 상태가 `<<adr_status.accepted>>`인 결정 기록 중 이 작업과 관련된 것 (인증 · 데이터 · API · 기술 선택 등). 이미 정한 것은 다시 묻지 않고 따른다. 바꿔야 하면 사람에게 묻고, 바꾸기로 하면 새 결정 기록으로 이전 것을 대신한다 (`/l-adr`).
 - 설계 판단이 도메인 규칙에 달렸으면 `lantern ref domain --work W-012`에 연결된 절만 `lantern ref read`로 읽는다 (색인 전체를 다시 훑지 않는다).
 
@@ -21,10 +21,33 @@ argument-hint: "W-NNN"
 ```bash
 lantern scaffold doc W-012 "<<doc.design>>"
 ```
-세 칸 중 **이번 작업에 필요한 칸만** 남긴다 (예: 화면만, 데이터만). 고른 칸을 frontmatter `parts`에 적는다 (예: `[구조, 데이터]`). 쓰지 않는 칸은 섹션째 지운다. "<<marker.glance>>"와 "되돌리기 어려운 선택"은 지우지 않는다.
+네 칸(구조 · 다이어그램 · 화면 · 데이터) 중 **이번 작업에 필요한 칸만** 남긴다 (예: 화면만, 데이터만). 고른 칸을 frontmatter `parts`에 적는다 (예: `[구조, 데이터]`). 쓰지 않는 칸은 섹션째 지운다. "<<marker.glance>>"와 "되돌리기 어려운 선택"은 지우지 않는다.
 
 ## 2. 🏗 구조
 바뀌는 부품과 흐름을 Mermaid로 그린다. 글은 그림을 설명한다. 코드 위치는 `` `src/…` `` 처럼 백틱으로 적는다 (동시 작업 충돌 경고에 쓰인다).
+
+### 🔀 다이어그램 — 갈래가 셋 이상인 로직
+글로 쓰면 사람이 따라가기 어려운 것만 그림으로 둔다: 갈래가 셋 이상인 판단, 주고받는 것이 얽힌 부품, 설명이 필요한 개념. 그보다 단순하면 이 칸을 지운다.
+1. 종류를 고른다 — 어떻게 결정되나 `decision` · 무엇으로 이루어졌나 `structure` · 왜 그렇게 되나 `concept`.
+2. 시작한다. 같은 이름의 그림이 현재 상태에 있으면 복사해 오니, 바뀐 로직은 **같은 이름**으로 시작한다 (`v2`를 만들지 않는다).
+   ```bash
+   lantern diagram new "<이름>" --kind decision --work W-012
+   lantern diagram show "<이름>" --work W-012                 # 상자의 번호와 글
+   ```
+3. 내용을 채운다. **좌표를 직접 쓰지 말고** 명령으로만 고친다 — 자리는 명령이 잡고, 사람이 옮겨 둔 배치는 그대로 둔다.
+   ```bash
+   lantern diagram set "<이름>" title="환불해 줄까?" D1="산 지 7일이 안 됐나?" D1:R1="아니요" --work W-012
+   lantern diagram add "<이름>" "쓴 흔적이 있나?" --after D1 --label "예" --next-label "아니요" --work W-012
+   lantern diagram add "<이름>" "사람이 확인" --after D2 --side right --role warn --label "예" --work W-012
+   lantern diagram add "<이름>" "은행이 답함" --section "2. 은행이 답할 때" --work W-012
+   lantern diagram connect "<이름>" D2 R3 --work W-012
+   lantern diagram remove "<이름>" D3 R4 --work W-012
+   ```
+   - 그림에는 짧은 말만 쓴다. 정확한 조건 · 값 · 코드 위치는 같은 번호로 `<<file.design>>`의 표에 적는다.
+   - 한 단계에 질문이 5개를 넘으면 `--section`으로 단계를 나눈다. 쓰지 않는 상자는 `{{…}}`로 남기지 말고 지운다.
+   - 그림과 표의 번호가 다르다는 `⚠`가 나오면 어느 쪽이 맞는지 정하고 맞춘다. 사람이 그림을 고친 것이면 사람에게 묻는다.
+4. 명령이 알려 준 `![이름](…)` 줄을 `<<file.design>>`에 넣고, 실제 값을 넣은 예를 하나 이상 따라가 보며 그림이 맞는지 확인한다.
+5. 사람에게 그림(`.svg`)을 보여 준다. 사람이 직접 고치려면 `.excalidraw` 파일을 excalidraw.com에서 연다. 고친 뒤에는 `lantern diagram render "<이름>" --work W-012`.
 
 ## 3. 🎨 화면
 화면을 만들기 전에 `docs/<<folder.rules>>/<<file.design_system>>`을 읽고 색 · 글꼴 · 간격 · 공통 부품을 따른다. 저장소에 `DESIGN.md`가 있으면 그 파일이 기준이다.

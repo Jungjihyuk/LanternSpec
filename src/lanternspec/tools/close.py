@@ -1,4 +1,4 @@
-"""`lantern close` — every skill's common close: check → map → debt status → status report → run record → (asked) commit.
+"""`lantern close` — every skill's common close: changed diagrams → check → map → debt status → report → run record → (asked) commit.
 
 Closing /l-build for a work whose tasks are all done also writes the AI retro rows of the outside systems it used.
 
@@ -54,12 +54,16 @@ def close(
     from . import runlog
 
     lines: list[str] = []
+    if project.docs.exists():
+        from ..work import diagram
+
+        lines += diagram.refresh(project)  # a person may have changed a drawing in Excalidraw
     counts = {"error": 0, "warn": 0, "info": 0}
     if check and project.docs.exists():
         changed = check_docs.changed_docs(project)
         rep = check_docs.run(project, changed if changed else None, templates=True)
         counts = rep.counts()
-        shown = [f for f in rep.findings if f.level != "info"]
+        shown = [f for f in rep.findings if f.level != "info" and f.code != "drawing-broken"]  # refresh said those above
         if shown:
             lines.append(check_docs.Report(shown, rep.files).format(show_info=False))
         else:
@@ -224,12 +228,29 @@ def _links_to(project: Project, path: Path, folder: Path) -> bool:
     return name in text or name.replace(" ", "%20") in text
 
 
+def _drawings_of(project: Project, docs: list[Path], cwd: Path) -> list[str]:
+    """The drawings and pictures of the diagram documents that go into a commit (a picture can't link to a work itself)."""
+    from ..work.diagram import SUFFIX, folder
+
+    drawings = folder(project)
+    files = [drawings / f"{doc.stem}{suffix}" for doc in docs if doc.parent == drawings.parent for suffix in (SUFFIX, ".svg")]
+    return [f.relative_to(cwd).as_posix() for f in files if f.exists()]
+
+
+def _broken_drawings(rels: list[str], cwd: Path) -> list[str]:
+    """The emptied or damaged drawings among changed files."""
+    from ..work.diagram import SUFFIX, problem
+
+    return [rel for rel in dict.fromkeys(rels) if rel.endswith(SUFFIX) and (cwd / rel).is_file() and problem(cwd / rel)]
+
+
 def commit_work_docs(project: Project, skill: str, work: str | None) -> str:
     """Commit only the documents a work owns, leaving everything else as it is.
 
     Other works' documents, editor settings and code stay out, so a session running in
     parallel with others never commits their files. In local mode the commit goes to the
     documents branch. With lantern.yaml `docs.commit: manual` nothing is committed.
+    An emptied or damaged drawing is left out, so the good copy stays the latest one in git.
 
     What finishing a work changes goes along too: after `lantern work archive` the folder's
     new place and the files gone from the old one, idea cards moved to their status folder,
@@ -242,7 +263,7 @@ def commit_work_docs(project: Project, skill: str, work: str | None) -> str:
         work: The work, e.g. "W-012"; nothing is committed without one.
 
     Returns:
-        One line saying what happened.
+        One line saying what happened, and another when drawings were left out.
 
     Example:
         >>> commit_work_docs(project, "l-design", "W-012")  # doctest: +SKIP
@@ -268,21 +289,25 @@ def commit_work_docs(project: Project, skill: str, work: str | None) -> str:
             for code, rel in entries
             if "D" not in code and (cwd / rel).resolve() not in refreshed and _links_to(project, cwd / rel, folder)
         ]
+        extra += _drawings_of(project, [cwd / rel for rel in extra], cwd)
     own = [p.relative_to(cwd).as_posix() for p in paths if p.resolve() not in refreshed] + extra
     changed = [rel for _, rel in entries if any(rel == o or rel.startswith(o + "/") for o in own)]
-    if not changed:
-        return msg("ℹ Nothing to commit for {work}", work=wid)
-    rels = list(dict.fromkeys(owned + extra))
+    held = _broken_drawings(changed, cwd)
+    left = "\n" + msg("⚠ Left out of the commit, since the file is broken: {items}", items=", ".join(held)) if held else ""
+    if len(held) == len(changed):
+        return msg("ℹ Nothing to commit for {work}", work=wid) + left
+    rels = [rel for rel in dict.fromkeys(owned + extra) if rel not in held]
     if project.profile.get("docs.commit") == "manual":
-        return msg("ℹ docs.commit: manual — documents to commit: {items}", items=", ".join(rels))
+        return msg("ℹ docs.commit: manual — documents to commit: {items}", items=", ".join(rels)) + left
+    without = [f":(exclude,literal){rel}" for rel in held]
     role = COMMIT_DOC.get(skill)
     archived = folder is not None and folder.parent == project.folder("archive")
     label = project.names.doc(role) if role else nfc(project.folder("archive").name) if archived else skill
     message = f"docs: {wid} {label} [{wid}]"
     staged_away = {rel for code, rel in entries if code[0] == "D"}  # moved with git mv: already out of the index, nothing to add
-    r = git(["add", "--", *[rel for rel in rels if rel not in staged_away]], cwd)
+    r = git(["add", "--", *[rel for rel in rels if rel not in staged_away], *without], cwd)
     if r.returncode == 0:
-        r = git(["commit", "-m", message, "--", *rels], cwd)
+        r = git(["commit", "-m", message, "--", *rels, *without], cwd)
     if r.returncode != 0:
-        return msg("⚠ Couldn't commit: {strip}", strip=(r.stderr or r.stdout).strip())
-    return msg("✔ Committed — {message}", message=message)
+        return msg("⚠ Couldn't commit: {strip}", strip=(r.stderr or r.stdout).strip()) + left
+    return msg("✔ Committed — {message}", message=message) + left
