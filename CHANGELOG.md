@@ -7,6 +7,19 @@ The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and
 
 ## [Unreleased]
 
+Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-init` · `/l-design` · `/l-build` skills, the Design and Architecture templates and the Obsidian settings, and adds the Diagram template). To edit drawings in Obsidian, run `lantern obsidian plugins` once more to get Excalidraw
+
+### Added
+- **Diagrams for complex logic** — decisions with many branches, tangled structures and concepts that need explaining are kept as Excalidraw drawings in one fixed frame. The drawing has only short words and a table has the exact conditions, joined by numbers such as `D1`. While a work is in progress they sit in `Design.md`; if the code still works that way afterwards, they stay in `3. Current State/Diagrams/`
+- **`lantern diagram new|show|set|add|connect|remove|render|keep`** — makes and edits drawings. The command finds the place of each box and never rearranges a layout a person made. It also writes the `.svg` that documents and GitHub show
+- **`/l-design` · `/l-build` look after diagrams** — logic with three or more branches is drawn during design, and when the work ends the AI checks whether to keep it in the current state
+- **Following drawings a person changed** — after you edit a drawing in Excalidraw, `lantern close` makes the `.svg` again and says when the numbers in the drawing and the table differ
+- **Empty or damaged drawings are reported** — when a drawing file is empty or damaged, `lantern check` · `lantern close` · the git hook say so and, if git has a good copy, show the command that brings it back. `lantern close` doesn't commit such a drawing, and a work that has one isn't archived
+
+### Changed
+- **Excalidraw joins the recommended Obsidian plugins** — the plugin question in `/l-init` and `lantern obsidian plugins` now get Excalidraw too, so drawings open in Obsidian for editing
+- **Obsidian's file list shows `.excalidraw` · `.dbml` files too** — files Obsidian can't open itself are now listed. If you turned this setting off yourself, it stays off
+
 ## [0.6.4] - 2026-12-19
 
 Upgrade: `uv tool upgrade lanternspec` → `lantern upgrade` in each project (refreshes the `/l-report` skill and the Obsidian timeline plugin; run `lantern report` once afterwards to create the HTML files)

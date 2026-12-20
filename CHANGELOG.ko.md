@@ -7,6 +7,19 @@
 
 ## [Unreleased]
 
+업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-init` · `/l-design` · `/l-build` 스킬, 설계 · 시스템 구조 양식, Obsidian 설정을 갱신하고 다이어그램 양식을 더한다). Obsidian에서 그림을 고치려면 `lantern obsidian plugins`를 한 번 더 실행해 Excalidraw를 받는다
+
+### 추가
+- **복잡한 로직을 그리는 다이어그램** — 갈래가 많은 판단 · 얽힌 구조 · 설명이 필요한 개념을 늘 같은 틀의 Excalidraw 그림으로 남긴다. 그림에는 짧은 말만, 정확한 조건은 표에 적고 둘을 `D1` 같은 번호로 잇는다. 작업하는 동안은 `설계.md`에 두고, 끝난 뒤에도 코드가 그대로 움직이면 `3. 현재 상태/다이어그램/`에 남긴다
+- **`lantern diagram new|show|set|add|connect|remove|render|keep`** — 그림을 만들고 고친다. 상자의 자리는 명령이 잡고, 사람이 옮겨 둔 배치는 다시 섞지 않는다. 문서와 GitHub에서 보이는 `.svg`도 함께 만든다
+- **`/l-design` · `/l-build`가 다이어그램을 챙긴다** — 설계할 때 갈래가 셋 이상인 로직을 그림으로 그리고, 작업을 끝낼 때 현재 상태에 남길지 확인한다
+- **사람이 고친 그림 따라가기** — Excalidraw에서 그림을 고치면 `lantern close`가 `.svg`를 다시 만들고, 그림과 표의 번호가 다르면 알린다
+- **비거나 깨진 그림 알림** — 그림 파일이 비거나 깨지면 `lantern check` · `lantern close` · git hook이 알리고, git에 온전한 그림이 있으면 되살리는 명령을 보여 준다. `lantern close`는 그런 그림을 커밋하지 않고, 그런 그림이 든 작업은 보관하지 않는다
+
+### 바뀜
+- **권장 Obsidian 플러그인에 Excalidraw 추가** — `/l-init`의 플러그인 질문과 `lantern obsidian plugins`가 Excalidraw도 받는다. 그림을 Obsidian에서 바로 열어 고칠 수 있다
+- **Obsidian 파일 목록에 `.excalidraw` · `.dbml`도 보인다** — Obsidian이 직접 열지 못하는 파일도 목록에 나온다. 이 설정을 직접 꺼 두었으면 그대로 둔다
+
 ## [0.6.4] - 2026-12-19
 
 업그레이드: `uv tool upgrade lanternspec` → 프로젝트마다 `lantern upgrade` (`/l-report` 스킬과 Obsidian 타임라인 플러그인을 갱신한다. 그 뒤 `lantern report`를 한 번 실행하면 HTML 파일이 생긴다)

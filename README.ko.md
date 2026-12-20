@@ -129,7 +129,7 @@ lantern install                  # 이 프로젝트에 스킬 · 규칙 · hook 
 | `/l-init` | 앞 답에 따라 필요한 질문(신규/기존 · 인원 · 프로젝트 종류 · 서버 · 지식 저장소 · 디자인 도구 · 기술 선택 등)으로 문서 구조와 개발 원칙, 브랜치 방식을 정한다 | `lantern.yaml`, `docs/`, 프로젝트 정의서, MOC, 개발 원칙 |
 | `/l-idea` | 대화 속 생각을 원문 + 정리본으로 바로 기록 — 유형(기능 · 개선 · 버그 · 실험 · 기술 검토)마다 양식이 있고, 끝난 뒤 결과를 채운다 | `1. 아이디어/IDEA-001 …` |
 | `/l-plan` | 무엇을 · 왜 — 작업 폴더와 수락 기준 | `2. 작업/W-001 …/기획.md` |
-| `/l-design` | 어떻게 — 바뀌는 구조 · 화면 · 데이터(DBML)만, 와이어프레임, 승인 게이트 | `설계.md`, `화면/`, ADR |
+| `/l-design` | 어떻게 — 바뀌는 구조 · 다이어그램(복잡한 로직) · 화면 · 데이터(DBML)만, 와이어프레임, 승인 게이트 | `설계.md`, `다이어그램/`, `화면/`, ADR |
 | `/l-task` | 순서 있는 할 일 목록 (크기 `15m · 1h · 4h · 8h` · 수락 기준 · 의존 · 조사 할 일) | `할 일.md` |
 | `/l-build` | 구현 → 테스트 → 할 일마다 커밋, **증거로** 보고, 화면은 직접 열어 확인, (설정 시) 독립 검토 후 현재 상태에 반영 | 코드, `기록.md` |
 
@@ -184,6 +184,7 @@ docs/
 │   └─ 보관/               완료된 작업 보관
 ├─ 3. 현재 상태/           지금 시스템의 모습 — 작업이 끝날 때만 승인 후 갱신
 │   └─ 규칙/ (기술 선택 기준 · 할 일 나누기 기준 · 저장소 파일 규칙 · 디자인 시스템 · 개발 원칙 · 용어집 …)
+│      · 다이어그램/ (복잡한 로직 · 구조 · 개념의 그림과 표)
 │      · 결정 기록/ (ADR · 구성 카드) · 배포 · 운영/
 ├─ 4. 운영 기록/           보고 · 세션 기록 · AI 회고/ · (2인 이상) 회의록
 ├─ 5. 기존 문서/           (기존 프로젝트) 원본 보관 — 고치지 않음
@@ -356,7 +357,7 @@ flowchart LR
 | | [Spec Kit](https://github.com/github/spec-kit) | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 🏮 **LanternSpec** |
 |---|---|---|---|
 | 흐름 | 프로젝트 원칙 → 명세 → 계획 → 할 일 → 구현 → 수렴 | 탐색 → 제안 → 적용 → 보관 | 아이디어 → 기획 → 설계 → 할 일 → 구현 (+ 배움 · 보고) |
-| 남는 문서 | 기능마다 명세 · 계획 · 할 일 | 변경마다 제안 · 요구사항 · 설계 · 할 일 폴더 | 익숙한 개발 문서 양식 36종 (기획서 · 설계서 · 할 일 · 기록 …) |
+| 남는 문서 | 기능마다 명세 · 계획 · 할 일 | 변경마다 제안 · 요구사항 · 설계 · 할 일 폴더 | 익숙한 개발 문서 양식 37종 (기획서 · 설계서 · 할 일 · 기록 …) |
 | 끝난 뒤 | 수렴할 때까지 구현 반복 | 요구사항을 specs에 합치고 보관 | 현재 상태 문서에 승인 후 합치고 보관 |
 | 강점 | 확장 · 프리셋 · 워크플로로 과정 바꿔 끼우기, 버그 수정 · 아이디어 평가 확장 | 가볍고 단계 강제 없음, 기존 코드 중심, 여러 저장소에 걸친 계획(베타) | Obsidian 시각화(칸반 · 타임라인), 지식 저장소 비교(이해 · 역량 · 기술 부채), 교차 도구 검토, 개발 원칙 자동 선택 |
 | AI 도구 | 여러 코딩 에이전트 | 30개 이상 | Claude Code · Codex · Antigravity |
@@ -381,7 +382,7 @@ flowchart LR
 프로필   profile show|docs|write|set · principles show|detect · parts [add|ignore] · enums list|rename · sections list|rename|off|on
 문서     scaffold init [--plan] | work | doc | idea | adr | component | meeting | custom · new-id · map · meta get|set
 검사     check [--changed] [--epic W-012] · check-pr · lint [--ci] · check-dbml · dbml render|from-sql|diff
-일       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare
+일       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare · diagram new|show|set|add|connect|remove|render|keep
          work branch|start|list|overlap|finish|archive|stage|flow · plan understand · design approve · loop start|attempt|finish|status · review pack|record|status · unit-log add · idea find|status
 배움     knowledge search|read|propose|write|areas|properties|setup · debt find|new|ask|resolve|promote|practice|known|status|list
 보고     report [--views] [--summary] · status · resume [--session] [--more] · scan [--tests] [--ci] · sync adopt · eval · retro add|note|judge|confirm|review|show · integrations list|add|remove · obsidian plugins

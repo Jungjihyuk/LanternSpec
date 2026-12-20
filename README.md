@@ -129,7 +129,7 @@ Concept definitions and cross-references live in [Concepts](https://github.com/J
 | `/l-init` | configures document structure, design principles and branch flow through adaptive questions (new or existing · team size · project type · server · knowledge base · design tool · tech stack) | `lantern.yaml`, `docs/`, project definition, MOC, design principles |
 | `/l-idea` | captures an idea from conversation verbatim + summarized — each kind (feature · improvement · bug · experiment · tech review) has its own template, with outcomes filled in afterwards | `1. Ideas/IDEA-001 …` |
 | `/l-plan` | what and why — creates a work folder and acceptance criteria | `2. Work/W-001 …/Plan.md` |
-| `/l-design` | how — only the architecture, screens and data (DBML) that change, wireframes, behind an approval gate | `Design.md`, `Screens/`, ADR |
+| `/l-design` | how — only the architecture, diagrams (complex logic), screens and data (DBML) that change, wireframes, behind an approval gate | `Design.md`, `Diagrams/`, `Screens/`, ADR |
 | `/l-task` | an ordered task list (sizes `15m · 1h · 4h · 8h` · acceptance criteria · dependencies · spike tasks) | `Tasks.md` |
 | `/l-build` | implement → test → one commit per task, report **with evidence**, verify screens in a browser, run optional independent review, then merge into Current State | code, `Log.md` |
 
@@ -184,6 +184,7 @@ docs/
 │   └─ Archive/           archived works
 ├─ 3. Current State/     what the system looks like now — updated only when work finishes, after approval
 │   └─ Rules/ (Tech Selection Criteria · Task Breakdown Rules · Repository File Rules · Design System · Development Principles · Glossary …)
+│      · Diagrams/ (drawings and tables of complex logic, structures and concepts)
 │      · Decisions/ (ADRs · Component Cards) · Deployment and Operations/
 ├─ 4. Operations/        reports · session logs · AI Retro/ · (teams of 2+) meeting notes
 ├─ 5. Legacy Docs/       (existing projects) original documents, kept untouched
@@ -356,7 +357,7 @@ Selects design principles and code conventions from curated tables based on the 
 | | [Spec Kit](https://github.com/github/spec-kit) | [OpenSpec](https://github.com/Fission-AI/OpenSpec) | 🏮 **LanternSpec** |
 |---|---|---|---|
 | Flow | constitution → specify → plan → tasks → implement → converge | explore → propose → apply → archive | idea → plan → design → tasks → build (+ learn · report) |
-| Documents | spec · plan · tasks per feature | proposal · requirements · design · tasks folder per change | 36 familiar document templates (plan, design, tasks, log …) |
+| Documents | spec · plan · tasks per feature | proposal · requirements · design · tasks folder per change | 37 familiar document templates (plan, design, tasks, log …) |
 | When done | repeat implementation until converged | merge requirements into specs and archive | merge into Current State docs after approval, then archive |
 | Strengths | swap processes via extensions, presets and workflows; bug-fix and idea-assessment extensions | lightweight, no enforced phases, brownfield-first, cross-repo planning (beta) | Obsidian visualization (kanban · timeline), knowledge-base comparison (understanding · competency · tech debt), cross-tool review, automatic design principles |
 | AI tools | many coding agents | 30+ | Claude Code · Codex · Antigravity |
@@ -381,7 +382,7 @@ setup      install [--language] [--tools] [--ci|--no-ci] [--pr-template] [--comm
 profile    profile show|docs|write|set · principles show|detect · parts [add|ignore] · enums list|rename · sections list|rename|off|on
 documents  scaffold init [--plan] | work | doc | idea | adr | component | meeting | custom · new-id · map · meta get|set
 checks     check [--changed] [--epic W-012] · check-pr · lint [--ci] · check-dbml · dbml render|from-sql|diff
-work       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare
+work       task next [--all]|start|done|reopen|ac|list|estimate · task add [--parallel] [--spike] · pack · screen import|compare · diagram new|show|set|add|connect|remove|render|keep
            work branch|start|list|overlap|finish|archive|stage|flow · plan understand · design approve · loop start|attempt|finish|status · review pack|record|status · unit-log add · idea find|status
 learning   knowledge search|read|propose|write|areas|properties|setup · debt find|new|ask|resolve|promote|practice|known|status|list
 reports    report [--views] [--summary] · status · resume [--session] [--more] · scan [--tests] [--ci] · sync adopt · eval · retro add|note|judge|confirm|review|show · integrations list|add|remove · obsidian plugins
